@@ -3,7 +3,9 @@ name: no-ai-design-slop
 description: Prevent and remove generic AI-generated design defaults, incoherent visual choices, and established UI defects while creating, revising, or reviewing websites, apps, screenshots, mockups, and design code. Use as a passive quality gate during UI work or for an explicit anti-slop cleanup; preserve the chosen art direction instead of forcing a neutral redesign.
 ---
 
-> **Local project override (this repo, a personal portfolio):** the site is intentionally flashy. Glow, gradients, glass, layered backgrounds and expressive motion are fine when they are coherent and run well. Accessibility is out of scope: ignore accessibility, contrast-minimum, focus, target-size and reduced-motion findings and gates. Still flag clipping, overflow, broken responsive layout, broken assets, fake proof and decorations that fight each other.
+> **Local project override (this repo, a personal portfolio):** the site is intentionally flashy, and bold, plentiful effects are wanted. These are fine whenever they run well: custom cursors, magnetic or tilt interactions, loading sequences, marquees, parallax, layered motion, glow, gradients, glass, outlined or oversized type, and many distinct effects on one page. Never remove, skip or tone down an effect because it is decorative, because "motion must explain something", or because of the one-focal-point, restraint and removal-test rules; those are advisory here and never a reason to build less. Accessibility is out of scope: ignore accessibility, contrast-minimum, focus, target-size and reduced-motion findings and gates.
+>
+> Rules that still apply in full: fake proof (invented metrics, customers, logos, ratings, and named testimonials that make claims), identical repeated card templates, clipping, overflow, broken responsive layout, broken assets, and decorations that visibly collide.
 >
 > Source: MengTo/Skills (MIT), `agent-skills/ui`. Locally modified: this note only.
 
