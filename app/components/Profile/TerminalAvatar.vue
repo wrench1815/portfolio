@@ -142,7 +142,6 @@ onUnmounted(() => {
 
 <template>
   <div
-    data-no-decrypt
     class="terminal-avatar relative flex flex-col overflow-hidden border-2 border-dashed border-nord-blue/45 bg-base-200 transition-all duration-300 hover:border-solid hover:border-nord-blue/70 hover:shadow-lg hover:shadow-nord-blue/15"
     :class="sizeClass"
     role="img"

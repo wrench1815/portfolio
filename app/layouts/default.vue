@@ -34,22 +34,13 @@ onMounted(() => {
         v-model="drawerToggle"
       />
       <div class="drawer-content flex flex-col">
-        <div data-page-decrypt-once class="relative">
-          <PageDecryptLoading compact />
-          <NavBar />
-        </div>
+        <NavBar />
 
-        <CursorFollowRing mouse-variant="fill" />
-
-        <main data-page-decrypt class="relative flex min-h-0 flex-1 flex-col">
-          <PageDecryptLoading />
+        <main class="relative flex min-h-0 flex-1 flex-col">
           <slot />
         </main>
 
-        <div data-page-decrypt-once class="relative">
-          <PageDecryptLoading compact />
-          <Footer />
-        </div>
+        <Footer />
       </div>
       <NavBarDrawer />
     </div>
