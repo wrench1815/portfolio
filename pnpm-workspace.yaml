@@ -19,6 +19,8 @@ permissions:
   nuxt-ai-ready:
     skills: true
 
+  vue-router:
+    skills: true
 skills:
   dirs:
     - .cursor/skills
