@@ -51,7 +51,7 @@ export default defineNuxtConfig({
     },
   },
 
-  css: ['./assets/css/tailwind.css'],
+  css: ['~/assets/css/tailwind.css'],
 
   vite: {
     plugins: [tailwindcss()],
@@ -79,8 +79,6 @@ export default defineNuxtConfig({
       search: true,
       aiTrain: true,
     },
-    indexNow:
-      '4a3b92b09e86e87059555e1621e979e9c2209ee83fc0527d027cffbb287af09c',
   },
 
   $production: {
