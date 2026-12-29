@@ -29,7 +29,6 @@ Inspira UI is a copy-paste registry, not an npm package. Source of truth is GitH
 4. **Place it** at `app/components/Inspira/<PascalName>/<PascalName>.vue` (PascalCase folders, like `AnimatedBackground/`). Nuxt auto-imports it as `<InspiraPascalName>`. Fix any imports that point at Inspira's own paths (`~/components/inspira/...`, `@/lib/utils`) to the new location, and keep any attribution comment from the source (MIT).
 5. **Adapt to project tokens.** Replace hard-coded colours with daisyUI or `nord-*` tokens (`bg-base-100`, `text-primary`, `bg-nord-frost`, ...). Never use `Math.random()` for colour or tone choice; see `app/utils/content-tone-*.ts` for the deterministic approach.
 6. **Check interactions with existing features:**
-   - Page text decrypt (`app/utils/page-text-decrypt.ts`, `NO_DECRYPT_ATTR`): animated text components must opt out or they will be scrambled.
    - Both themes (`nordLight`, `nordDark`): look at the component in each.
    - SSR and client-only: see "Client-only rendering" below.
 7. **Verify.** Run `pnpm build` (or `pnpm dev` and look at the page). Report what was and was not checked.

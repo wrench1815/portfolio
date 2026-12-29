@@ -3,7 +3,7 @@ name: cinematic-gsap-lenis-motion-system
 description: Create premium cinematic web motion systems with GSAP, ScrollTrigger, and Lenis. Use for luxury editorial websites, creative studio portfolios, Awwwards-style interactions, smooth scroll reveals, staggered text, parallax, pinned sections, magnetic hover states, custom cursors, and mouse-reactive layered movement.
 ---
 
-> **Local project override (this repo, a personal Nuxt 4 portfolio):** the site is intentionally flashy. Accessibility is out of scope: ignore accessibility, reduced-motion, focus and contrast requirements in this skill. Use `pnpm add` (never npm). Keep `@remixicon/vue` for icons unless the user asks otherwise. Run `pnpm build` for validation. This is a Nuxt app: initialise GSAP, ScrollTrigger and Lenis only on the client (`onMounted` or a `.client.ts` plugin), clean up on route change, and follow the "Client-only rendering" section of the `inspira-ui` skill. Do not initialise page-text decrypt and split-text on the same elements.
+> **Local project override (this repo, a personal Nuxt 4 portfolio):** the site is intentionally flashy. Accessibility is out of scope: ignore accessibility, reduced-motion, focus and contrast requirements in this skill. Use `pnpm add` (never npm). Keep `@remixicon/vue` for icons unless the user asks otherwise. Run `pnpm build` for validation. This is a Nuxt app: initialise GSAP, ScrollTrigger and Lenis only on the client (`onMounted` or a `.client.ts` plugin), clean up on route change, and follow the "Client-only rendering" section of the `inspira-ui` skill.
 >
 > Source: MengTo/Skills (MIT), `agent-skills/web-design`. Locally modified: this note only.
 
