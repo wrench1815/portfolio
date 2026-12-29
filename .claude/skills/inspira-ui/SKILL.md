@@ -59,6 +59,7 @@ The Nuxt docs do not cover `onMounted` versus `import.meta.client` guards or pre
 - Some components only accept `#hex` colours (`RibbonBackground` parses hex), so `var(--color-*)` does not work there. Pass nord hex values, and use a `transparent` prop if the component has one.
 - After `pnpm add` while `pnpm dev` runs, Vite re-optimises and may reload once. Add the package to `vite.optimizeDeps.include` only if it keeps reloading.
 - A temporary page such as `app/pages/inspira-test.vue` is fine for testing. Delete it afterwards.
+- After adding a new page while `pnpm dev` is running, the dev server can miss it: the route returns 404 or the page renders without its Tailwind classes (utilities never generated). Renaming the file does not always help. Restart the dev server, then re-check computed styles before judging any visual result.
 
 ## Rules
 
