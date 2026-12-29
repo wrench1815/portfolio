@@ -2,7 +2,38 @@
 layer(base);
 
 @import 'tailwindcss';
+@import 'tw-animate-css';
 @plugin 'daisyui';
+@plugin './inspira-plugin.mjs';
+
+/* Inspira components use `dark:`; follow the active daisyUI theme, not the OS. */
+@custom-variant dark (&:where([data-theme='nordDark'], [data-theme='nordDark'] *));
+
+/*
+  Inspira (shadcn-style) token names -> daisyUI variables, so they follow theme switching.
+  primary / secondary / accent already exist in daisyUI and are intentionally not redefined.
+*/
+@theme inline {
+  --color-background: var(--color-base-100);
+  --color-foreground: var(--color-base-content);
+  --color-card: var(--color-base-200);
+  --color-card-foreground: var(--color-base-content);
+  --color-popover: var(--color-base-100);
+  --color-popover-foreground: var(--color-base-content);
+  --color-muted: var(--color-base-300);
+  --color-muted-foreground: color-mix(
+    in oklab,
+    var(--color-base-content) 60%,
+    transparent
+  );
+  --color-primary-foreground: var(--color-primary-content);
+  --color-secondary-foreground: var(--color-secondary-content);
+  --color-accent-foreground: var(--color-accent-content);
+  --color-destructive: var(--color-error);
+  --color-border: var(--color-base-300);
+  --color-input: var(--color-base-300);
+  --color-ring: var(--color-primary);
+}
 
 @theme {
   --default-font-family: 'Rubik', sans-serif;
