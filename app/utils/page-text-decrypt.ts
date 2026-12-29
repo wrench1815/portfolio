@@ -4,7 +4,7 @@ import { SCRAMBLE_CONFIG, scrambleString } from './text-scramble'
 
 export const PAGE_DECRYPT_CONFIG = {
   /** Master switch — set false to disable the global route decrypt effect. */
-  enabled: true,
+  enabled: false,
 
   /** Delay before each successive text node starts decrypting. */
   staggerMs: 14,

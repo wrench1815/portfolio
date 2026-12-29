@@ -39,8 +39,6 @@ onMounted(() => {
           <NavBar />
         </div>
 
-        <CursorFollowRing mouse-variant="fill" />
-
         <main data-page-decrypt class="relative flex min-h-0 flex-1 flex-col">
           <PageDecryptLoading />
           <slot />
