@@ -1,0 +1,130 @@
+# Landing page spec: the black hole hero
+
+The landing page is the signature of the site. This file holds everything specific to it. Quality bar: a dense, detailed, physically grounded black hole with real infalling matter, over a rich nebula sky. Reference: the look of Gargantua in Interstellar. Colours: Aurora (`palette.md`), not the film's gold.
+
+Status: spec only. A first prototype exists at `/demo/horizon` (raymarched lensing, thin disk, procedural nebula, orbit and fall-in). It is not at the target quality.
+
+## 1. Goals
+
+- First viewport is the strongest authored moment: black hole, name, one line, one call to action.
+- Detail and density: fine disk structure, many particles, visible inflow ("suction") toward the horizon.
+- Interactive: the camera orbits with the cursor and falls in on scroll.
+- Holds frame rate on mid-range hardware through quality tiers; degrades to a still image.
+
+Non-goals: accessibility and reduced motion (owner decision), sound (removed), Three.js (use `ogl`).
+
+## 2. Physics model (what "accurate" means here)
+
+| Aspect | Model | Status in prototype |
+|---|---|---|
+| Light bending | Null geodesics in Schwarzschild spacetime, `rs = 1`, integrated per pixel (photon sphere 1.5, shadow radius about 2.6) | Done (approximate integrator) |
+| Disk geometry | Thin disk in the equatorial plane, inner edge at ISCO = 3 rs, outer about 9 rs, with warped lensed images above and below the shadow | Done |
+| Disk rotation | Keplerian angular velocity, omega proportional to r^(-3/2), so the inner disk visibly outpaces the outer | Done |
+| Doppler beaming | Approaching side brighter, intensity scales with the Doppler factor to a power of about 3 to 4 | Partial (mild linear factor) |
+| Gravitational redshift | Light from the inner disk dims and reddens toward the horizon | Missing |
+| Temperature profile | T proportional to r^(-3/4), mapped to the Aurora ramp instead of blackbody | Partial |
+| Spin | Kerr (Gargantua is near-extremal): flattened, asymmetric shadow | Not planned. Schwarzschild is accepted; note the difference |
+| Photon ring | Thin bright ring from higher-order lensed images | Approximate glow only |
+
+Decision: physics is "plausible and Interstellar-grade", not a research-grade renderer. Where accuracy and looks disagree, looks win, but keep the geometry correct.
+
+## 3. Visual layers (back to front)
+
+1. Sky: lensed star field and nebulae (section 5).
+2. Volumetric disk: raymarched, with a dense procedural grain (fine dust and sparks) advected along orbits, so lensing is automatically correct.
+3. Particle swarm: GPU particles for inflow and plunge (section 4), drawn with lensed positions.
+4. Photon ring and glow.
+5. Post-processing: bloom, grain, vignette, tone mapping (section 6).
+6. DOM overlay: name, tagline, call to action, nav.
+
+## 4. Particles and "suction"
+
+Goal: tens to hundreds of thousands of particles that visibly orbit and spiral in.
+
+- Engine: ogl GPGPU (float textures, WebGL2) ping-pong simulation, 256x256 (65k) on low, 512x512 (262k) on high.
+- Dynamics: pseudo-Newtonian (Paczynski-Wiita) potential, so orbits are stable outside ISCO and plunge inside it. A small drag term makes particles lose angular momentum and spiral inward at the outer disk too.
+- Plunge region: inside 3 rs particles fall almost radially; stretch them along their velocity (streaks) and redshift/dim them toward the horizon. Remove them at the horizon and respawn at a random outer radius and phase.
+- Spawn: mostly in the disk plane with small vertical scatter; a minority as a thin outer cloud so the swarm reads as three-dimensional.
+- Rendering: points as additive soft sprites, size by distance, colour by temperature through the Aurora ramp, brightness by Doppler factor.
+- Lensing for particles: apply an analytic deflection to the projected position in the vertex shader (same field as the ray integrator). Hide particles behind the shadow by a screen-space mask. Particles behind the hole also show a secondary image above and below the shadow; this is the hardest part and may be approximated.
+- Alternative if the analytic lensing looks wrong: raise the in-shader grain density and use fewer true particles for the infall streams only.
+- Interaction: the cursor adds a small gravitational perturbation (particles nearby bend toward it).
+
+Target density: the disk should look dense, with no visible gaps between particles at the default distance.
+
+## 5. Sky and nebulae
+
+- Stars: layered 3D hash grid with a magnitude distribution (many faint, few bright), colour temperature variation, twinkle. Sampled along the final, lensed ray direction so stars bend around the hole.
+- Nebulae: several domain-warped fbm layers in direction space (no seams), tinted by Aurora (teal, magenta, orange wisps), with dust lanes that darken the stars behind them. Dense, not a flat gradient.
+- Milky-Way style band across the sky for depth.
+- Optional upgrade: raymarched volumetric nebula (a few steps) for parallax as the camera orbits.
+- All sky colours come from the Aurora ramp; the void colour is the dark bg token.
+
+## 6. Post-processing and quality
+
+- Render the scene to a half-float target, then: threshold plus separable Gaussian bloom, composite, tone map, film grain, light vignette.
+- Gentle chromatic fringing near the photon ring.
+- Half-resolution bloom pass for cost.
+- Dithering to avoid banding in the dark gradients.
+
+## 7. Interaction
+
+- Pointer: orbit the camera (yaw and a small pitch range, near edge-on by default).
+- Scroll: camera falls toward the hole; sections appear over the lensed view; text uses a blur-in reveal.
+- Letters of the name are pulled toward the cursor (exists in the prototype).
+- Touch: orbit via a slow automatic drift; no pointer needed.
+
+## 8. Performance budget and tiers
+
+| Tier | Resolution scale | Ray steps | Particles | Bloom |
+|---|---|---|---|---|
+| High | DPR up to 1.5 | 150 | 262k | Full |
+| Medium | DPR 1.0 | 100 | 131k | Half-res |
+| Low | DPR 0.75 | 64 | 65k | Off |
+| Fallback | none | none | none | Static poster image |
+
+- Choose the tier from a short startup frame-time probe, and downgrade at runtime if frames drop.
+- Pause rendering when the tab is hidden or the hero scrolls out of view.
+- Poster: pre-render a high-quality still of the hole in dark; used for no-WebGL, context loss, and as the first frame.
+- Requirements: WebGL2 and float render targets. Check for them and fall back otherwise.
+
+## 9. Themes
+
+- Dark mode: full effect on the dark bg token.
+- Light mode: the hero stays a dark "window into space" (rounded panel or full-bleed with a dark void); the nav and surrounding sections use the light tokens. No separate light shader.
+
+## 10. Landing page content (placeholders to replace)
+
+| Block | Content |
+|---|---|
+| Hero | Name "Hardeep", one-line role, call to action to the work |
+| About teaser | Two sentences on what you build |
+| Selected work | 3 projects from the `project` collection, text-only rows |
+| Experience teaser | Latest role from the `experience` collection |
+| Contact | Email and links |
+
+Final copy, tagline and links still to be provided by the owner.
+
+## 11. Implementation steps
+
+1. Extract the shader into a `HorizonHero` component with tiered settings and a poster.
+2. Upgrade the disk: gravitational redshift, stronger Doppler beaming, fine grain.
+3. Add the sky: layered stars, multi-layer nebulae, dust lanes.
+4. Add the GPGPU particle swarm and lensed rendering.
+5. Add post-processing (bloom, grain, tone map).
+6. Add tiers, probe, pause logic and the poster fallback.
+7. Wire the overlay content and scroll fall-in; check in the browser pane at desktop and mobile sizes.
+
+## 12. Risks
+
+- Cost: ray steps, particles and bloom together can exceed the budget on integrated GPUs; tiers and the probe exist for this.
+- Particle lensing correctness is hard; a hybrid with in-shader grain is the fallback plan.
+- Float render target support varies; the fallback path must work without it.
+- Banding in dark gradients; use dithering.
+- The look will need several tuning passes against the reference; plan for iteration.
+
+## 13. Decisions
+
+- Hero in light mode: stays a dark window into space. No light shader.
+- Priority on limited hardware: particles first. Lower tiers simplify nebula layers before thinning the particle swarm.
+- Black hole type: Schwarzschild (symmetric). A hint of spin may be faked later with an off-centre ring and a one-sided glow.
