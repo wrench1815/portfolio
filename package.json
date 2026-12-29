@@ -1,5 +1,6 @@
 {
   "private": true,
+  "type": "module",
   "scripts": {
     "build": "nuxt build",
     "dev": "nuxt dev -p 3001",
@@ -11,29 +12,30 @@
     "content:read-time": "node scripts/update-read-time.mjs",
     "content:read-time:dry": "node scripts/update-read-time.mjs --dry-run"
   },
-  "packageManager": "pnpm@11.1.3",
+  "packageManager": "pnpm@12.18.0",
   "devDependencies": {
-    "@types/hast": "3.0.4",
-    "@types/node": "24.12.4",
-    "unist-util-visit": "5.1.0"
+    "@types/hast": "3.0.5",
+    "@types/node": "26.6.6",
+    "unist-util-visit": "5.2.0"
   },
   "dependencies": {
-    "@nuxt/content": "3.14.0",
-    "@nuxt/image": "2.0.0",
-    "@nuxt/scripts": "1.1.0",
-    "@nuxtjs/seo": "5.1.3",
+    "@nuxt/content": "3.16.2",
+    "@nuxt/image": "2.2.1",
+    "@nuxt/scripts": "1.3.12",
+    "@nuxtjs/seo": "6.0.1",
     "@remixicon/vue": "4.9.0",
-    "@tailwindcss/typography": "0.5.19",
-    "@tailwindcss/vite": "4.3.0",
-    "@takumi-rs/core": "1.3.0",
-    "@unhead/vue": "^2.1.15",
-    "better-sqlite3": "12.10.0",
-    "daisyui": "5.5.20",
-    "nuxt": "4.4.6",
-    "nuxt-ai-ready": "1.3.7",
-    "tailwindcss": "4.3.0",
+    "@tailwindcss/typography": "0.5.20",
+    "@tailwindcss/vite": "4.3.5",
+    "@takumi-rs/core": "2.20.0",
+    "@unhead/vue": "^3.4.3",
+    "better-sqlite3": "13.0.3",
+    "daisyui": "5.7.50",
+    "nuxt": "4.6.4",
+    "nuxt-ai-ready": "3.5.1",
+    "tailwindcss": "4.3.5",
     "typed.js": "3.0.0",
-    "vue": "3.5.34",
-    "vue-router": "5.0.7"
+    "vue": "3.5.45",
+    "vue-router": "5.4.0",
+    "zod": "^4.6.7"
   }
 }
