@@ -1,6 +1,6 @@
 # Design system plan: portfolio rebuild
 
-Status: decisions recorded, scope is bare bones for now. Nothing here is built yet beyond the demo pages in `app/pages/demo/`.
+Status: clean slate. The old UI, the demo prototypes and the nord/daisyUI styling are all removed. Tokens and fonts are in place (build order step 1, except the mode switch and self-hosted fonts). Everything else is still to build.
 Landing page (hero and sky) has its own spec: `landing-page.md`.
 Colour values and their logic: see `palette.md`.
 
@@ -26,31 +26,34 @@ Accessibility is explicitly out of scope per the owner. Reduced motion is not ha
 
 | Keep | Notes |
 |---|---|
-| Nuxt Content collections: `blog` (themes/topics/posts), `project` (14 JSON files), `experience` (2 JSON files) | Schemas stay as is. Rendering moves to new components. |
-| SEO stack: `@nuxtjs/seo`, `nuxt-ai-ready`, `@nuxt/image`, `@nuxt/scripts`, site config (`hardeepkumar.in`) | Unchanged. Each new page sets title/description (the demo pages warn about missing descriptions). |
+| SEO stack: `@nuxtjs/seo`, `nuxt-ai-ready`, `@nuxt/image`, `@nuxt/scripts`, site config (`hardeepkumar.in`) | Unchanged. Each new page sets title/description. |
 | `server/plugins` (extend-html, favicon) and `public/favicon` | Unchanged. |
 | Lenis + GSAP plugin `app/plugins/lenis-gsap.client.ts` | The only smooth-scroll engine. Never add a second. |
-| Content utils: `post-toc`, `rehype-wrap-tables` | Needed for blog rendering. Content tone utils to be reviewed. |
-| Inspira base packages (`motion-v`, `@vueuse/core`, `tw-animate-css`, `@inspira-ui/plugins`), `ogl` | Already installed. |
+| Plugins in `app/plugins/`: `001.title.ts` (title template), `lenis-gsap.client.ts` | Kept. |
+| Inspira base packages (`motion-v`, `@vueuse/core`, `tw-animate-css`, `@inspira-ui/plugins`), `ogl`, `@remixicon/vue` (icons) | Installed. |
+| `app/error.vue` | Rewritten as a basic status code, message and home button. Unstyled. |
+| `app/assets/css/space-theme.css` (Aurora tokens), `tailwind.css` (rewritten: fonts, Inspira token mapping, no daisyUI) | New base. |
 
-Drop or replace: all old UI components and pages (already removed on `chore/clean-ui`; preserved on `checkpoint/old-ui`), the nord daisyUI themes, the custom cursor and page decrypt (already removed).
+Removed (done): old UI components and pages (also preserved on `checkpoint/old-ui`), nord/daisyUI themes and the `daisyui` and `typed.js` packages, `app/composables/`, `app/layouts/`, all of `app/utils/`, `app/components/` (including the copied Inspira components), `types/`, `server/plugins/extend-html.ts`, `app/assets/image/`, all demo pages, the custom cursor and page decrypt.
+
+Rule: this is a complete rewrite. Nothing from the old site is reused or restored. The `content/` folder (blog, project, experience) is kept only as an inert old backup: do not base any decision on its structure, schemas, counts or URLs. `content.config.ts` was removed with the old schemas; write new collections only when the new site needs them. The code highlight theme in `nuxt.config.ts` is still `nord`; revisit when content rendering is built.
 
 ## 3. Decision: daisyUI is dropped
 
-Decided. Aurora tokens become plain CSS variables mapped onto the shadcn-style names Inspira reads (`background`, `foreground`, `card`, `muted`, `border`, `primary`, `accent`). The `dark:` variant is tied to `data-mode="dark"`. Work: remove `@plugin 'daisyui'`, the nord theme wiring and the `useTheme` / theme-switch code; add a mode switch that sets `data-mode` on the root.
+Decided and done. Aurora tokens are plain CSS variables mapped onto the shadcn-style names Inspira reads (`background`, `foreground`, `card`, `muted`, `border`, `primary`, `accent`) in `tailwind.css`. The `dark:` variant is tied to `data-mode="dark"`. Remaining work: tokens in `space-theme.css` are scoped to a `.space` class, so move them to the root; add a mode switch that sets `data-mode` on the root.
 
 ## 4. Page list (bare bones first)
 
 | Route | Purpose | Source | Phase |
 |---|---|---|---|
-| `/` | Horizon hero, intro, selected work, contact (see `landing-page.md`) | `project`, `experience` | 1 |
+| `/` | Horizon hero, intro, selected work, contact (see `landing-page.md`) | TBD | 1 |
 | `/about` | Story, skills, stack | static | 1 |
-| `/experience` | Timeline | `experience` collection | 1 |
-| `/project` | Project index, text-only rows (no images) | `project` collection | 1 |
-| error page | 404 and runtime errors | `app/error.vue` (kept) | 1 |
-| Blog: `/[themeslug]`, `/[themeslug]/[topicslug]`, `/[themeslug]/[topicslug]/[postslug]`, `/themes` | Existing blog hierarchy and URLs | `blog` collection | Later |
+| `/experience` | Timeline | TBD | 1 |
+| `/project` | Project index, text-only rows (no images) | TBD | 1 |
+| error page | 404 and runtime errors | `app/error.vue` (basic version done, needs styling) | 1 |
+| Blog | Not planned yet. URL structure to be decided fresh | TBD | Later |
 
-The blog content and collection stay untouched; its pages are rebuilt later and existing URLs must keep working for SEO. In the blog, "themes" means topic groups, not colour themes; avoid the clash in code.
+Where page content comes from (static data, Nuxt Content, other) is undecided and is not to be inferred from the old `content/` backup. The blog is deferred and is not constrained by old URLs.
 
 ## 5. Tokens
 
@@ -65,10 +68,10 @@ The current site font is Rubik (plus Fira Code), loaded from Google Fonts in `ta
 
 Recommended:
 - Display: Unbounded, weights 700 to 900. Wide and geometric, it holds its own against the black hole. Headings only, never body.
-- Body: Inter Tight, weights 400 to 600.
-- Code and small data: keep Fira Code (already in use for code blocks).
+- Body: Hanken Grotesk, weights 400 to 700 (replaces Inter Tight, a default pick).
+- Code: Fira Code, code blocks only (no mono for small labels or metadata).
 
-Alternatives if Unbounded feels too loud: Syne, Sora. Avoid Space Grotesk (cliché for space themes). Rubik can stay for nothing; drop it.
+Decided: Unbounded + Hanken Grotesk + Fira Code. Unbounded at 600 to 700 for headings, 800 for the hero name only. Avoid Space Grotesk (cliché for space themes). Rubik is dropped.
 Self-host the fonts (via `@nuxt/fonts` or local files) instead of the Google Fonts `@import`, to avoid layout shift on load.
 
 ## 7. Motion stack
@@ -82,7 +85,7 @@ Self-host the fonts (via `@nuxt/fonts` or local files) instead of the Google Fon
 
 ## 8. Components
 
-Already copied under `app/components/Inspira/`: Meteors, BorderBeam, CardSpotlight, ShimmerButton, FlipWords, SparklesText, TextGenerateEffect, NumberTicker, Marquee, Orbit. Keep only what a section actually uses; delete the rest during build.
+`app/components/` is empty. Add Inspira components one at a time as a section needs them (`inspira-ui` skill); none are pre-copied.
 New, written for this site: `HorizonHero` (shader plus overlay), `SectionPanel`, `ProjectRow`, `TimelineItem`, `SiteNav`, `SiteFooter`.
 
 ## 9. Performance and fallbacks
@@ -94,13 +97,13 @@ New, written for this site: `HorizonHero` (shader plus overlay), `SectionPanel`,
 
 ## 10. Build order (bare bones, one section at a time, checked in the browser pane each time)
 
-1. Tokens: `space-theme.css`, `tailwind.css` mapping (daisyUI removed), fonts, dark/light mode switch.
+1. Tokens: `space-theme.css`, `tailwind.css` mapping (daisyUI removed), fonts, dark/light mode switch. Done except: root-level tokens, mode switch, self-hosted fonts.
 2. Layout shell: nav, footer, page transitions.
 3. Hero: black hole and sky per `landing-page.md`.
 4. Home sections: about teaser, selected work (text-only), contact.
 5. `/about`, `/experience`, `/project`.
 6. Quality pass: performance tiers, fallbacks, SEO meta, `pnpm build`.
-7. Clean-up: remove `app/pages/demo/` and unused Inspira components.
+7. Clean-up: remove unused Inspira components and unused dependencies (`@inspira-ui/plugins` if no Inspira component is used).
 
 Deferred: blog pages, project images, extra effects.
 

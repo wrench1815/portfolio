@@ -2,7 +2,7 @@
 
 The landing page is the signature of the site. This file holds everything specific to it. Quality bar: a dense, detailed, physically grounded black hole with real infalling matter, over a rich nebula sky. Reference: the look of Gargantua in Interstellar. Colours: Aurora (`palette.md`), not the film's gold.
 
-Status: spec only. A first prototype exists at `/demo/horizon` (raymarched lensing, thin disk, procedural nebula, orbit and fall-in). It is not at the target quality.
+Status: spec only. The first prototype (`/demo/horizon`: raymarched lensing, thin disk, procedural nebula, orbit and fall-in) and its helpers (`mountShader`, letter-react composable) were deleted in the clean-slate reset and are not recoverable from git. The "Status in prototype" column in section 2 describes that deleted prototype. Start from `ogl` and a fresh shader.
 
 ## 1. Goals
 
@@ -99,8 +99,8 @@ Target density: the disk should look dense, with no visible gaps between particl
 |---|---|
 | Hero | Name "Hardeep", one-line role, call to action to the work |
 | About teaser | Two sentences on what you build |
-| Selected work | 3 projects from the `project` collection, text-only rows |
-| Experience teaser | Latest role from the `experience` collection |
+| Selected work | 3 projects, text-only rows (content source TBD) |
+| Experience teaser | Latest role (content source TBD) |
 | Contact | Email and links |
 
 Final copy, tagline and links still to be provided by the owner.

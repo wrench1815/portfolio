@@ -1,6 +1,4 @@
 import tailwindcss from '@tailwindcss/vite'
-import rehypeWrapTables from './app/utils/rehype-wrap-tables'
-
 // https://v3.nuxtjs.org/api/configuration/nuxt.config
 export default defineNuxtConfig({
   app: {
@@ -31,11 +29,6 @@ export default defineNuxtConfig({
         toc: {
           depth: 3,
           searchDepth: 3,
-        },
-        rehypePlugins: {
-          'wrap-tables': {
-            instance: rehypeWrapTables,
-          },
         },
         highlight: {
           theme: 'nord',
