@@ -131,7 +131,6 @@ const links = [
     >
       Tap to enable tilt
     </button>
-    <HeroFps v-if="settings.fps" :mode="`${quality}${autoOff ? ' > off' : ''} · ${shaderLive ? 'shader' : 'poster'}`" />
     <HeroPull :enabled="settings.pull" />
     <main>
       <!-- 1. Horizon -->

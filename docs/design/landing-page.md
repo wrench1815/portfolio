@@ -13,7 +13,7 @@ Hero settings (not in the original spec): a floating button opens a popover; eve
 
 The poster is the placeholder while the shader loads and the fallback without WebGL2. Once the shader canvas fully covers it, the poster layers are not rendered. The poster is sized so its hole matches the shader's: `index.vue` derives `--fv` from the same formula as `HorizonHero.vue` (`min(0.44 * height, 0.98 * distance to the nearer side)`) in CSS container units, so it is right on the first paint and the two swap without a size jump.
 
-Toggles: Hide text hides the hero text; Pull text in spirals the text toward the hole and shrinks it with distance, nothing hidden (both off by default). Tilt to look (touch devices only, on by default) uses the gyroscope as the cursor: it orbits the shader camera and drives the poster's parallax. Android Chrome needs HTTPS and no prompt; iOS Safari needs a tap, so a "Tap to enable tilt" pill shows until motion access is granted. Portrait only. Debug > Show FPS shows frame time, the mode on screen and the number of running poster animations.
+Toggles: Hide text hides the hero text; Pull text in spirals the text toward the hole and shrinks it with distance, nothing hidden (both off by default). Tilt to look (touch devices only, on by default) uses the gyroscope as the cursor: it orbits the shader camera and drives the poster's parallax. Android Chrome needs HTTPS and no prompt; iOS Safari needs a tap, so a "Tap to enable tilt" pill shows until motion access is granted. Portrait only.
 
 Deviations from this spec as built:
 

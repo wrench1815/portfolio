@@ -23,11 +23,10 @@ interface HeroSettings {
   hideText: boolean // fade the hero text out
   pull: boolean // text is pulled into the hole
   tilt: boolean // touch devices: the gyroscope replaces the cursor
-  fps: boolean // debug: show the frame-time readout
 }
 
 const KEY = 'hero-settings'
-const DEFAULTS: HeroSettings = { quality: 'auto', hideText: false, pull: false, tilt: true, fps: false }
+const DEFAULTS: HeroSettings = { quality: 'auto', hideText: false, pull: false, tilt: true }
 
 export function useHeroSettings() {
   const settings = useState<HeroSettings>('hero-settings', () => ({ ...DEFAULTS }))
@@ -42,7 +41,6 @@ export function useHeroSettings() {
       settings.value.hideText = saved.hideText === true
       settings.value.pull = saved.pull === true
       settings.value.tilt = saved.tilt !== false
-      settings.value.fps = saved.fps === true
     } catch {
       // corrupt value: keep defaults
     }

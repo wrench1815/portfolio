@@ -17,6 +17,10 @@ onMounted(() => (touch.value = matchMedia('(pointer: coarse)').matches))
 const fixedOpen = ref(false)
 const fixedActive = computed(() => HERO_FIXED.find((q) => q.id === settings.value.quality))
 watch(() => settings.value.quality, (q) => { if (HERO_FIXED.some((f) => f.id === q)) fixedOpen.value = true }, { immediate: true })
+// "Hero text" accordion: starts open when a text option is already on.
+const textActive = computed(() => toggles.filter((t) => settings.value[t.key]).map((t) => t.label).join(', '))
+const textOpen = ref(false)
+watch(textActive, (a) => { if (a) textOpen.value = true }, { immediate: true })
 const root = ref<HTMLElement>()
 onClickOutside(root, () => (open.value = false))
 useEventListener('keydown', (e: KeyboardEvent) => {
@@ -47,8 +51,13 @@ useEventListener('keydown', (e: KeyboardEvent) => {
         v-if="open"
         role="dialog"
         aria-label="Settings"
-        class="absolute right-0 top-14 w-64 origin-top-right rounded-2xl border border-border bg-background/80 p-2 backdrop-blur-md"
+        class="absolute right-0 top-14 w-64 origin-top-right rounded-2xl border border-border bg-background/80 backdrop-blur-md"
       >
+        <!-- Scroll area is inset from the rounded shell so the bar stays clear of the corners. -->
+        <div
+          data-lenis-prevent
+          class="settings-scroll my-3 mr-1.5 max-h-[calc(100dvh-12.25rem)] md:max-h-[calc(100dvh-7.25rem)] overflow-y-auto overscroll-contain pl-2 pr-1"
+        >
         <p class="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Black hole quality</p>
         <ul role="radiogroup" aria-label="Black hole quality">
           <li v-for="q in HERO_MODES" :key="q.id">
@@ -64,7 +73,7 @@ useEventListener('keydown', (e: KeyboardEvent) => {
                 <span class="block text-sm font-semibold">{{ q.label }}</span>
                 <span class="block text-xs text-muted-foreground">{{ q.hint }}</span>
               </span>
-              <RiCheckLine v-if="settings.quality === q.id" class="size-4 shrink-0 text-[var(--sp-main)]" />
+              <RiCheckLine v-if="settings.quality === q.id" class="size-4 shrink-0 text-[var(--sp-tertiary)]" />
             </button>
           </li>
           <li>
@@ -96,7 +105,7 @@ useEventListener('keydown', (e: KeyboardEvent) => {
                       <span class="block text-sm font-semibold">{{ q.label }}</span>
                       <span class="block text-xs text-muted-foreground">{{ q.hint }}</span>
                     </span>
-                    <RiCheckLine v-if="settings.quality === q.id" class="size-4 shrink-0 text-[var(--sp-main)]" />
+                    <RiCheckLine v-if="settings.quality === q.id" class="size-4 shrink-0 text-[var(--sp-tertiary)]" />
                   </button>
                 </li>
               </ul>
@@ -117,56 +126,63 @@ useEventListener('keydown', (e: KeyboardEvent) => {
               <span class="block text-sm font-semibold">Tilt to look</span>
               <span class="block text-xs text-muted-foreground">Move your phone to look around</span>
             </span>
-            <span class="relative h-5 w-9 shrink-0 rounded-full border border-border transition-colors" :class="settings.tilt ? 'bg-[var(--sp-main)]' : 'bg-card'">
+            <span class="relative h-5 w-9 shrink-0 rounded-full border border-border transition-colors" :class="settings.tilt ? 'bg-[var(--sp-tertiary)]' : 'bg-card'">
               <span class="absolute left-0.5 top-0.5 size-3.5 rounded-full bg-foreground transition-transform" :class="settings.tilt ? 'translate-x-4' : ''" />
             </span>
           </button>
         </template>
 
-        <p class="mt-1 border-t border-border px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Hero text</p>
-        <ul>
-          <li v-for="t in toggles" :key="t.key">
-            <button
-              type="button"
-              role="switch"
-              :aria-checked="settings[t.key]"
-              class="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-card"
-              @click="update({ [t.key]: !settings[t.key] })"
-            >
-              <span>
-                <span class="block text-sm font-semibold">{{ t.label }}</span>
-                <span class="block text-xs text-muted-foreground">{{ t.hint }}</span>
-              </span>
-              <span
-                class="relative h-5 w-9 shrink-0 rounded-full border border-border transition-colors"
-                :class="settings[t.key] ? 'bg-[var(--sp-main)]' : 'bg-card'"
-              >
-                <span
-                  class="absolute left-0.5 top-0.5 size-3.5 rounded-full bg-foreground transition-transform"
-                  :class="settings[t.key] ? 'translate-x-4' : ''"
-                />
-              </span>
-            </button>
-          </li>
-        </ul>
-
-        <p class="mt-1 border-t border-border px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Debug</p>
-        <button
-          type="button"
-          role="switch"
-          :aria-checked="settings.fps"
-          class="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-card"
-          @click="update({ fps: !settings.fps })"
-        >
-          <span>
-            <span class="block text-sm font-semibold">Show FPS</span>
-            <span class="block text-xs text-muted-foreground">Frame time and current mode</span>
-          </span>
-          <span class="relative h-5 w-9 shrink-0 rounded-full border border-border transition-colors" :class="settings.fps ? 'bg-[var(--sp-main)]' : 'bg-card'">
-            <span class="absolute left-0.5 top-0.5 size-3.5 rounded-full bg-foreground transition-transform" :class="settings.fps ? 'translate-x-4' : ''" />
-          </span>
-        </button>
+        <div class="mt-1 border-t border-border pt-1">
+          <button
+            type="button"
+            :aria-expanded="textOpen"
+            class="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-card"
+            @click="textOpen = !textOpen"
+          >
+            <span>
+              <span class="block text-sm font-semibold">Hero text</span>
+              <span class="block text-xs text-muted-foreground">{{ textActive || 'Hide or pull in' }}</span>
+            </span>
+            <RiArrowDownSLine class="size-4 shrink-0 text-muted-foreground transition-transform duration-200" :class="textOpen ? 'rotate-180' : ''" />
+          </button>
+          <div class="grid transition-[grid-template-rows] duration-200" :class="textOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'">
+            <ul class="overflow-hidden" :inert="!textOpen">
+              <li v-for="t in toggles" :key="t.key">
+                <button
+                  type="button"
+                  role="switch"
+                  :aria-checked="settings[t.key]"
+                  class="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-card"
+                  @click="update({ [t.key]: !settings[t.key] })"
+                >
+                  <span>
+                    <span class="block text-sm font-semibold">{{ t.label }}</span>
+                    <span class="block text-xs text-muted-foreground">{{ t.hint }}</span>
+                  </span>
+                  <span
+                    class="relative h-5 w-9 shrink-0 rounded-full border border-border transition-colors"
+                    :class="settings[t.key] ? 'bg-[var(--sp-tertiary)]' : 'bg-card'"
+                  >
+                    <span
+                      class="absolute left-0.5 top-0.5 size-3.5 rounded-full bg-foreground transition-transform"
+                      :class="settings[t.key] ? 'translate-x-4' : ''"
+                    />
+                  </span>
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
+        </div>
       </div>
     </Transition>
   </div>
 </template>
+
+<style scoped>
+/* Plain thin scrollbar, one colour. */
+.settings-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--sp-accent) 60%, transparent) transparent;
+}
+</style>
