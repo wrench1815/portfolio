@@ -91,7 +91,7 @@ Target density: the disk should look dense, with no visible gaps between particl
 ## 7. Interaction
 
 - Pointer: orbit the camera (yaw and a small pitch range, near edge-on by default).
-- Scroll: camera falls toward the hole; sections appear over the lensed view; text uses a blur-in reveal.
+- Scroll (built): the hero pins for 1.1 viewport heights while one scrubbed ScrollTrigger (`app/composables/useHeroFall.ts`) drives the fall. Progress `p` goes into `heroFall` (`app/utils/hero-fall.ts`) and `HorizonHero.vue` reads it every frame: the field of view narrows (`uScale` up to 4.2x on a smoothstep), the hole drifts to the screen centre and the camera pitch rises by up to 0.5 rad, so the disk opens up as it grows. The hero text leaves first (rise, scale, blur and fade over the first 35%); the whole scene fades over the last quarter, so About arrives on the plain page background in both modes. No second ticker callback: the trigger rides Lenis' scroll events. The hero's render loop stops once `p` reaches 1 and restarts when the visitor scrolls back (draw calls measured: about 2000 per second while visible, 0 once faded). The trigger exists only while the shader is live and the quality is not Still or Off, so those settings (and the poster) scroll as before with no pin. It is rebuilt when that condition changes, which keeps in-place tier switching intact (`props.quality` is untouched). Sections below use the blur-in reveal (`home-page.md` section 5).
 - Letters of the name are pulled toward the cursor (exists in the prototype).
 - Touch: the gyroscope orbits the camera (Tilt to look, on by default; iOS asks for motion access with a tap). Without it, a slow automatic drift; no pointer needed.
 
@@ -134,7 +134,7 @@ Final copy, tagline and links still to be provided by the owner.
 4. Add the GPGPU particle swarm and lensed rendering.
 5. Add post-processing (bloom, grain, tone map).
 6. Add tiers, probe, pause logic and the poster fallback.
-7. Wire the overlay content (done) and scroll fall-in (not built); check in the browser pane at desktop and mobile sizes.
+7. Wire the overlay content (done) and scroll fall-in (done); check in the browser pane at desktop and mobile sizes.
 
 ## 12. Risks
 

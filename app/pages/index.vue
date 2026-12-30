@@ -93,6 +93,14 @@ onMounted(() => {
     onBeforeUnmount(stopHeroTilt)
   }
 })
+// Scroll fall-in: only with a live, animating shader (not Still, Off or the poster).
+const sectionEl = ref<HTMLElement>()
+const textEl = ref<HTMLElement>()
+const fallActive = computed(() => shaderLive.value && quality.value !== 'still' && quality.value !== 'off')
+useHeroFall(sectionEl, textEl, posterEl, fallActive)
+const mainEl = ref<HTMLElement>()
+useReveals(mainEl)
+
 const tagline = 'I build things: websites, games, the occasional AI experiment.'.split(' ')
 
 useSeoMeta({
@@ -149,10 +157,10 @@ const links = [
     <HomeLoader :ready="assetsReady" :entered="entered" @enter="entered = true" />
     <HeroSettings />
     <HeroPull :enabled="settings.pull" />
-    <main>
+    <main ref="mainEl">
       <!-- 1. Horizon -->
       <!-- The hero stays a dark window into space in both modes: .space + data-mode="dark" re-declares the dark tokens here. -->
-      <section id="horizon" class="space relative flex min-h-svh items-end overflow-hidden !bg-transparent px-[6vw] pb-[12svh] pt-32" data-mode="dark">
+      <section id="horizon" ref="sectionEl" class="space relative flex min-h-svh items-end overflow-hidden !bg-transparent px-[6vw] pb-[12svh] pt-32" data-mode="dark">
         <!--
           Mount point for the ogl canvas (landing-page.md). The CSS gradient is the still frame for
           load time and when WebGL2 is missing or the context is lost.
@@ -178,8 +186,9 @@ const links = [
             @live="shaderLive = $event"
           />
         </div>
+        <div ref="textEl" class="relative will-change-[transform,filter,opacity]">
         <div
-          class="relative max-w-5xl transition-[opacity,filter] duration-700"
+          class="max-w-5xl transition-[opacity,filter] duration-700"
           :class="settings.hideText ? 'pointer-events-none opacity-0 blur-md' : ''"
         >
           <HeroName class="block font-display text-[clamp(2.75rem,10vw,9rem)] font-extrabold leading-[0.95] tracking-tight" />
@@ -195,14 +204,15 @@ const links = [
             <RiArrowDownLine class="size-5" />
           </a>
         </div>
+        </div>
       </section>
 
       <!-- 2. About -->
       <section id="about" class="px-[6vw] py-32">
         <div class="mx-auto grid max-w-5xl gap-12 md:grid-cols-[1fr_auto] md:gap-20">
           <div>
-            <h2 class="font-display text-3xl font-bold tracking-tight sm:text-4xl">About</h2>
-            <p class="mt-8 max-w-[34rem] text-lg leading-relaxed">
+            <h2 data-reveal="words" class="font-display text-3xl font-bold tracking-tight sm:text-4xl">About</h2>
+            <p data-reveal class="mt-8 max-w-[34rem] text-lg leading-relaxed">
               Hardeep Kumar. I write software: websites, games, and AI things that run on my own machine. Django and
               Python first, then Vue and Nuxt. A game on itch.io. Local LLMs and Stable Diffusion when I'm curious what
               they'll do. Based in Jammu.
@@ -212,6 +222,8 @@ const links = [
           <NuxtImg
             src="/avatar.webp"
             alt="An image I generated with Stable Diffusion"
+            data-reveal
+            data-delay="0.15"
             width="176"
             height="257"
             class="h-auto w-36 rounded-lg border border-border md:w-44"
@@ -222,9 +234,9 @@ const links = [
       <!-- 3. Things I've built -->
       <section id="built" class="px-[6vw] py-32">
         <div class="mx-auto max-w-5xl">
-          <h2 class="font-display text-3xl font-bold tracking-tight sm:text-4xl">Things I've built</h2>
+          <h2 data-reveal="words" class="font-display text-3xl font-bold tracking-tight sm:text-4xl">Things I've built</h2>
           <ul class="mt-12 border-t border-border">
-            <li v-for="item in built" :key="item.title">
+            <li v-for="item in built" :key="item.title" data-reveal>
               <component
                 :is="item.href ? 'a' : 'div'"
                 :href="item.href"
@@ -254,18 +266,20 @@ const links = [
       <!-- 4. Now -->
       <section id="now" class="px-[6vw] pb-8 pt-16">
         <div class="mx-auto max-w-5xl">
-          <h2 class="font-display text-3xl font-bold tracking-tight sm:text-4xl">Now</h2>
-          <p class="mt-8 text-lg">Building this site.</p>
-          <p class="mt-3 text-sm text-muted-foreground">Updated December 2026</p>
+          <h2 data-reveal="words" class="font-display text-3xl font-bold tracking-tight sm:text-4xl">Now</h2>
+          <div data-reveal>
+            <p class="mt-8 text-lg">Building this site.</p>
+            <p class="mt-3 text-sm text-muted-foreground">Updated December 2026</p>
+          </div>
         </div>
       </section>
 
       <!-- 5. Writing -->
       <section id="writing" class="px-[6vw] py-16">
         <div class="mx-auto max-w-5xl">
-          <h2 class="font-display text-3xl font-bold tracking-tight sm:text-4xl">Writing</h2>
+          <h2 data-reveal="words" class="font-display text-3xl font-bold tracking-tight sm:text-4xl">Writing</h2>
           <!-- Reserved slot: latest posts replace this line once the blog exists. -->
-          <div class="mt-8 min-h-12">
+          <div data-reveal class="mt-8 min-h-12">
             <p class="text-lg text-muted-foreground">Nothing yet.</p>
           </div>
         </div>
@@ -274,13 +288,13 @@ const links = [
       <!-- 6. Find me -->
       <section id="find-me" class="px-[6vw] py-32">
         <div class="mx-auto max-w-5xl">
-          <h2 class="font-display text-3xl font-bold tracking-tight sm:text-4xl">Find me</h2>
+          <h2 data-reveal="words" class="font-display text-3xl font-bold tracking-tight sm:text-4xl">Find me</h2>
 
           <!--
             The links orbit the avatar. A light streak runs from each icon to the centre along a curved path
             that has no line of its own, so the line only exists while the light passes. Hovering an icon pauses the ring, holds its beam on and shows its name.
           -->
-          <div class="group/orbit relative mx-auto mt-16 grid size-[min(78vw,24rem)] place-items-center">
+          <div data-reveal class="group/orbit relative mx-auto mt-16 grid size-[min(78vw,24rem)] place-items-center">
             <!-- Owner's AI-generated image, source: https://civitai.com/images/25126355 -->
             <span class="relative z-10 block size-20 animate-blob overflow-hidden border border-border bg-card shadow-[0_0_40px_color-mix(in_srgb,var(--sp-main)_40%,transparent)]">
               <NuxtImg src="/avatar.webp" alt="" width="80" height="117" class="block size-full object-cover object-top" />

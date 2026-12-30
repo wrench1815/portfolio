@@ -218,8 +218,14 @@ onMounted(() => {
 
   let cssW = 0
   let cssH = 0
-  let cx = 0 // hole centre and scale in drawing-buffer px, for cursor projection
+  let cx = 0 // hole centre and scale in drawing-buffer px (current, with the fall-in applied), for cursor projection
   let cy = 0
+  let baseCx = 0 // the same at rest, from the host layout
+  let baseCy = 0
+  let baseScale = 1
+  let bw = 0
+  let bh = 0
+  let fallApplied = -1
 
   const applyTier = () => {
     const t = TIERS[tier]!
@@ -236,8 +242,8 @@ onMounted(() => {
     renderer.setSize(cssW, cssH)
     el!.style.width = '100%' // ogl pins the CSS size in px; the host controls it
     el!.style.height = '100%'
-    const bw = gl.drawingBufferWidth
-    const bh = gl.drawingBufferHeight
+    bw = gl.drawingBufferWidth
+    bh = gl.drawingBufferHeight
     // Hole position comes from the host's CSS vars, so the poster gradient and the canvas agree.
     const cs = getComputedStyle(host!)
     const hx = (parseFloat(cs.getPropertyValue('--hole-x')) || 72) / 100
@@ -245,17 +251,16 @@ onMounted(() => {
     const hcx = hx * cssW
     // Disk outer edge (9 rs = tan 0.45 at the camera distance) must fit the host.
     const radius = Math.min(0.44 * cssH, 0.98 * Math.min(hcx, cssW - hcx))
-    cx = hx * bw
-    cy = (1 - hy) * bh
+    baseCx = hx * bw
+    baseCy = (1 - hy) * bh
+    baseScale = (radius * (bw / cssW)) / 0.45
     u.uRes!.value = [bw, bh]
-    u.uCenter!.value = [cx, cy]
-    u.uScale!.value = (radius * (bw / cssW)) / 0.45
+    fallApplied = -1
+    applyFall()
     if (hdr) {
       const bs = TIERS[tier]!.bloom
       hdr.setSize(bw, bh)
       compU.uRes!.value = [bw, bh]
-      compU.uCenter!.value = [cx, cy]
-      compU.uScale!.value = u.uScale!.value
       compU.uFringe!.value = 1.2 * (bw / cssW)
       pU.uPx!.value = bw / cssW
       if (bs > 0) {
@@ -264,6 +269,25 @@ onMounted(() => {
         bloomA!.setSize(w, h)
         bloomB!.setSize(w, h)
       }
+    }
+  }
+
+  // Scroll fall-in (heroFall.p, 0..1): a dive at the hole. The field of view narrows, the hole drifts to
+  // the middle of the screen and the camera climbs a little, so the disk opens up as it grows.
+  // Only recomputed when the scroll position changed.
+  function applyFall() {
+    const p = heroFall.p
+    if (p === fallApplied || !bw) return
+    fallApplied = p
+    const f = p * p * (3 - 2 * p) // smoothstep
+    cx = baseCx + (bw / 2 - baseCx) * f
+    cy = baseCy + (bh / 2 - baseCy) * f
+    const sc = baseScale * (1 + 3.2 * f * f)
+    u.uCenter!.value = [cx, cy]
+    u.uScale!.value = sc
+    if (hdr) {
+      compU.uCenter!.value = [cx, cy]
+      compU.uScale!.value = sc
     }
   }
 
@@ -367,8 +391,9 @@ onMounted(() => {
     const k = 1 - Math.exp(-dtMs * 0.003)
     cur.x += (target.x - cur.x) * k
     cur.y += (target.y - cur.y) * k
+    applyFall()
     const yaw = cur.x * 0.5 + 0.15 * Math.sin(time * 0.07)
-    const pitch = 0.16 - cur.y * 0.1 + 0.025 * Math.sin(time * 0.11)
+    const pitch = 0.16 - cur.y * 0.1 + 0.025 * Math.sin(time * 0.11) + heroFall.p * 0.5
     u.uTime!.value = time
     u.uCam!.value = [yaw, pitch]
 
@@ -423,7 +448,7 @@ onMounted(() => {
     if (stilled || props.still) return
     // Off-screen it still draws until the first frame is out, so the loading screen never waits on a
     // hero that is scrolled out of view (a reload keeps the old scroll position).
-    const want = (onScreen || !announced) && !document.hidden
+    const want = ((onScreen && heroFall.p < 1) || !announced) && !document.hidden
     if (want && !running) {
       skip = 8
       gsap.ticker.add(tick)
@@ -461,7 +486,10 @@ onMounted(() => {
         sync()
       })
   io?.observe(host)
-  if (!props.still) document.addEventListener('visibilitychange', sync)
+  if (!props.still) {
+    document.addEventListener('visibilitychange', sync)
+    heroFall.sync = sync // the scroll fall-in stops the loop once the hero has faded out
+  }
 
   const ro = new ResizeObserver(([entry]) => {
     const r = entry!.contentRect
@@ -500,6 +528,7 @@ onMounted(() => {
     io?.disconnect()
     ro.disconnect()
     document.removeEventListener('visibilitychange', sync)
+    if (heroFall.sync === sync) heroFall.sync = undefined
     window.removeEventListener('pointermove', onPointer)
     el.removeEventListener('webglcontextlost', onLost)
     gl.getExtension('WEBGL_lose_context')?.loseContext()
