@@ -5,14 +5,16 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 // The page behind the sections below the hero (shader mode, dark mode): the hero's own sky, drawn live
 // with the hero's camera sway and star twinkle, so it reads as the same space. It draws on a ticker
 // callback only while it is on screen (from About entering the viewport on), at 30 fps and a reduced
-// resolution; the WebGL context lives as long as the backdrop does. The sky also tilts a little with the
-// scroll for depth.
+// resolution; the WebGL context lives as long as the backdrop does. The sky leans toward the cursor like
+// the hero's and tilts a little with the scroll for depth.
 const FPS = 30
 const DPR = 1
 const OCT = 3
 const SCROLL_TILT = 0.12 // fraction of the scroll the sky follows
 
 const el = ref<HTMLCanvasElement>()
+const target = { x: 0, y: 0 } // cursor, -1..1, as in the hero
+const cur = { x: 0, y: 0 }
 const on = ref(false)
 let st: ScrollTrigger | undefined
 let stop = () => {}
@@ -50,13 +52,28 @@ onMounted(async () => {
     u.uScale.value = gl.drawingBufferHeight * 0.98
   }
   fit()
+  const onPointer = (e: PointerEvent) => {
+    target.x = (e.clientX / innerWidth - 0.5) * 2
+    target.y = (e.clientY / innerHeight - 0.5) * 2
+  }
   let last = -1
   const tick = (time: number) => {
-    if (time - last < 1 / FPS - 0.002) return
+    const dt = time - last
+    if (dt < 1 / FPS - 0.002) return
     last = time
     if (document.documentElement.dataset.mode === 'light') return
+    if (heroTilt.on) {
+      target.x = heroTilt.x
+      target.y = heroTilt.y
+    }
+    const k = 1 - Math.exp(-Math.min(dt, 0.1) * 3) // the hero's ease, in seconds
+    cur.x += (target.x - cur.x) * k
+    cur.y += (target.y - cur.y) * k
     u.uTime.value = time
-    u.uCam.value = [0.15 * Math.sin(time * 0.07), 0.16 + 0.025 * Math.sin(time * 0.11) + (scrollY * SCROLL_TILT) / innerHeight]
+    u.uCam.value = [
+      cur.x * 0.5 + 0.15 * Math.sin(time * 0.07),
+      0.16 - cur.y * 0.1 + 0.025 * Math.sin(time * 0.11) + (scrollY * SCROLL_TILT) / innerHeight,
+    ]
     renderer.render({ scene: mesh })
   }
   st = ScrollTrigger.create({
@@ -73,8 +90,10 @@ onMounted(async () => {
     },
   })
   window.addEventListener('resize', fit)
+  window.addEventListener('pointermove', onPointer, { passive: true })
   stop = () => {
     window.removeEventListener('resize', fit)
+    window.removeEventListener('pointermove', onPointer)
     gsap.ticker.remove(tick)
     gl.getExtension('WEBGL_lose_context')?.loseContext()
   }

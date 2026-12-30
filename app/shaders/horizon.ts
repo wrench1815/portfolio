@@ -38,6 +38,19 @@ const skyLib = /* glsl */ `
 #ifndef SKY_INTRO
 #define SKY_INTRO smoothstep(0.0, 0.7, uIntro)
 #endif
+// Where the magenta and orange nebula open up, and how strong they are. The hero's values; the page
+// backdrop opens them wider, since there is no disk there to supply the colour.
+#ifndef MAG_LO
+#define MAG_LO 0.50
+#define MAG_HI 0.85
+#define MAG_GAIN 0.55
+#endif
+#ifndef ORG_LO
+#define ORG_LO 0.60
+#define ORG_HI 0.90
+#define ORG_GAIN 0.30
+#endif
+// NEB_NORM: scale the noise to the range 5 octaves give, so fewer octaves keep the 5-octave colour balance.
 float h13(vec3 p) {
   p = fract(p * 0.1031);
   p += dot(p, p.zyx + 31.32);
@@ -66,6 +79,9 @@ float fbm3(vec3 p, int oct) {
     p = p * 2.03 + vec3(17.1, 3.7, 9.2);
     a *= 0.5;
   }
+#ifdef NEB_NORM
+  s /= 1.0 - pow(0.5, float(oct));
+#endif
   return s;
 }
 
@@ -100,8 +116,8 @@ vec3 sky(vec3 d) {
   float band = exp(-b * b * 7.0);
   float dust = smoothstep(0.46, 0.68, fbm3(q * 2.6 + w * 1.5 + 4.0, o)) * (0.35 + band);
   vec3 neb = TEAL * pow(n, 3.0) * 1.6
-    + TERT * smoothstep(0.50, 0.85, w.y) * n * 0.55
-    + ACCENT * smoothstep(0.60, 0.90, w.z) * n * 0.30;
+    + TERT * smoothstep(MAG_LO, MAG_HI, w.y) * n * MAG_GAIN
+    + ACCENT * smoothstep(ORG_LO, ORG_HI, w.z) * n * ORG_GAIN;
   neb *= (0.22 + band * 1.7) * (1.0 - 0.85 * dust) * 0.2 * NEB_GAIN;
   vec3 st = starLayer(d, 40.0, 0.0, 0.14) + starLayer(d, 75.0, 11.0, 0.18);
   if (uOct > 2) st += starLayer(d, 130.0, 23.0, 0.22);
@@ -513,6 +529,14 @@ void main() {
 // sky(). uScale is px per unit of tan(angle), as in the hero. Tone mapped here since it goes to the screen.
 export const skyLiveFragment = /* glsl */ `#version 300 es
 #define SKY_INTRO 1.0
+#define NEB_NORM
+#define NEB_GAIN 1.0
+#define MAG_LO 0.40
+#define MAG_HI 0.66
+#define MAG_GAIN 1.3
+#define ORG_LO 0.46
+#define ORG_HI 0.72
+#define ORG_GAIN 0.6
 precision highp float;
 precision highp int;
 uniform vec2 uRes;
