@@ -45,7 +45,7 @@ export function useHeroFall(
             heroFall.p = self.progress
             // Layers only while diving: a resting `filter: blur(0)` or `will-change` on the hero leaves its
             // per-letter layers stale after scrolling back (letters went missing in Chromium).
-            const diving = self.progress > 0 && self.progress < 1
+            const diving = self.progress > 0.001 && self.progress < 0.999
             const wc = diving && poster.value ? 'transform' : ''
             if (scene.value!.style.willChange !== wc) scene.value!.style.willChange = wc
             if (self.progress < 0.001 && text.value!.style.filter) text.value!.style.filter = ''
