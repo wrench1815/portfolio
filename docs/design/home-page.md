@@ -18,7 +18,7 @@ A personal site about Hardeep. No hiring or sales goal. It introduces who he is,
 - Smooth scroll: Lenis via GSAP's ticker (already installed). No second engine.
 - Three.js: no. `ogl` for the hero only. No canvas anywhere else on the page.
 - Asset provenance: no raster assets except what the owner supplies (photo, project screenshots). Icons from `@remixicon/vue`. Record the source of every supplied image in a comment next to its use.
-- Static fallback: the hero needs a complete still frame (poster image or CSS gradient) for load time and for WebGL failure.
+- Static fallback: the hero needs a complete still frame for load time and for WebGL failure. Built as a CSS and inline SVG poster (`PosterRings.vue`), also selectable as Off in the hero settings.
 
 ## 3. Section sequence
 

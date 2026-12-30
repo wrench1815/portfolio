@@ -91,7 +91,7 @@ Still to write: `TimelineItem` if `/experience` is built. The planned `SectionPa
 ## 9. Performance and fallbacks
 
 - The shader runs about 150 ray steps per pixel. Add a quality setting (DPR and step count) chosen by a quick GPU check.
-- Static fallback image (poster of the black hole) for no WebGL, context loss or very weak GPUs.
+- Static fallback (CSS and inline SVG poster of the black hole, no raster) for no WebGL, context loss or very weak GPUs. Built: it is also the Off setting.
 - Pause rendering when the tab is hidden or the hero is off-screen.
 - Lazy-hydrate below-the-fold Inspira components.
 

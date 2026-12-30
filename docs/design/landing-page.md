@@ -2,13 +2,22 @@
 
 The landing page is the signature of the site. This file holds everything specific to it. Quality bar: a dense, detailed, physically grounded black hole with real infalling matter, over a rich nebula sky. Reference: the look of Gargantua in Interstellar. Colours: Aurora (`palette.md`), not the film's gold.
 
-Status: built, committed and pushed on `chore/clean-ui`. `HorizonHero.vue` and `app/shaders/horizon.ts` hold the shader (raymarched lensing, disk with Doppler and redshift, lensed sky), HDR bloom, the GPGPU particle swarm with lensed images, chromatic fringing, tiers and the frame-time probe. `HeroName.vue` pulls the name's letters toward the cursor. Not built: scroll fall-in (see `home-page.md`). The first prototype (`/demo/horizon`) was deleted in the clean-slate reset and is not recoverable from git; the "Status in prototype" column in section 2 describes it.
+Status: built on `chore/clean-ui`. `HorizonHero.vue` and `app/shaders/horizon.ts` hold the shader (raymarched lensing, disk with Doppler and redshift, lensed sky), HDR bloom, the GPGPU particle swarm with lensed images, chromatic fringing, tiers and the frame-time probe. `HeroName.vue` pulls the name's letters toward the cursor. Not built: scroll fall-in (see `home-page.md`). The first prototype (`/demo/horizon`) was deleted in the clean-slate reset and is not recoverable from git; the "Status in prototype" column in section 2 describes it.
 
-Hero settings (not in the original spec): a floating button opens a popover. Quality, lightest first: Off (the CSS poster, no WebGL: a flat vector black hole with concentric rings, a tilted disk of ellipse rings, a teal haze, a faint nebula and static stars, with mouse parallax), Still (one shader frame at the device's starting tier, then stops), Auto (frame-time probe, steps down only), and a Fixed quality accordion with Low, Medium and High. Two text toggles, both off by default: Hide text hides the hero text; Pull text in spirals the text toward the hole and shrinks it with distance, nothing hidden. The poster is also the placeholder while the shader loads and the fallback without WebGL2.
+Hero settings (not in the original spec): a floating button opens a popover; every choice is saved in `localStorage` (`hero-settings`) and restored on load. Quality, lightest first:
+
+- Off: the poster, no WebGL. A static teal haze and sky, two star layers, and a group around the hole (`PosterRings.vue`): the shadow with a thin photon ring, six flat rings, a tilted disk of ellipse rings and a half-disc that hides the disk's far side. Rings are inline SVG, each its own layer spinning on a plain transform at a Keplerian speed (inner ring about 8 s a turn, like the shader's disk); the flat rings alternate direction, the disk keeps one. An SVG mask inside each graphic cuts an off-centre band from the ring's outer edge, which gives the broken, uneven edge that makes the spin visible; it is rasterised once. The mouse (or tilt) shifts the whole hole group, rolls the disk and parallaxes the stars.
+- Still: one shader frame at the device's starting tier, then stops.
+- Auto: frame-time probe; steps down High, Medium, Low, then Still, and to Off if even one frame takes over 300 ms; never steps back up and never changes the saved choice.
+- Fixed quality (accordion): Low, Medium, High.
+
+The poster is the placeholder while the shader loads and the fallback without WebGL2. Once the shader canvas fully covers it, the poster layers are not rendered. The poster is sized so its hole matches the shader's: `index.vue` derives `--fv` from the same formula as `HorizonHero.vue` (`min(0.44 * height, 0.98 * distance to the nearer side)`) in CSS container units, so it is right on the first paint and the two swap without a size jump.
+
+Toggles: Hide text hides the hero text; Pull text in spirals the text toward the hole and shrinks it with distance, nothing hidden (both off by default). Tilt to look (touch devices only, on by default) uses the gyroscope as the cursor: it orbits the shader camera and drives the poster's parallax. Android Chrome needs HTTPS and no prompt; iOS Safari needs a tap, so a "Tap to enable tilt" pill shows until motion access is granted. Portrait only. Debug > Show FPS shows frame time, the mode on screen and the number of running poster animations.
 
 Deviations from this spec as built:
 
-- Poster: the CSS gradient in `index.vue` (`--hole-x`/`--hole-y` shared with the shader) is the poster. A pre-rendered raster is dropped because the project rule is no raster assets for the hero.
+- Poster: CSS plus inline SVG (`index.vue`, `PosterRings.vue`; `--hole-x`/`--hole-y` shared with the shader) is the poster. A pre-rendered raster is dropped because the project rule is no raster assets for the hero.
 - Spin: Schwarzschild only. The shadow is symmetric; a Kerr hole like Gargantua would be flattened and asymmetric.
 - Particle lensing: point-mass lens equation (primary and secondary image), not the full strong-field result. Sprites and the raymarched disk do not occlude each other.
 - Bloom: half-resolution on High, quarter on Medium, off on Low. Particle counts are 262k, 131k and 65k.
@@ -82,7 +91,7 @@ Target density: the disk should look dense, with no visible gaps between particl
 - Pointer: orbit the camera (yaw and a small pitch range, near edge-on by default).
 - Scroll: camera falls toward the hole; sections appear over the lensed view; text uses a blur-in reveal.
 - Letters of the name are pulled toward the cursor (exists in the prototype).
-- Touch: orbit via a slow automatic drift; no pointer needed.
+- Touch: the gyroscope orbits the camera (Tilt to look, on by default; iOS asks for motion access with a tap). Without it, a slow automatic drift; no pointer needed.
 
 ## 8. Performance budget and tiers
 
@@ -91,11 +100,11 @@ Target density: the disk should look dense, with no visible gaps between particl
 | High | DPR up to 1.5 | 150 | 262k | Full |
 | Medium | DPR 1.0 | 100 | 131k | Half-res |
 | Low | DPR 0.75 | 64 | 65k | Off |
-| Fallback | none | none | none | Static poster image |
+| Fallback | none | none | none | CSS and SVG poster |
 
 - Choose the tier from a short startup frame-time probe, and downgrade at runtime if frames drop.
 - Pause rendering when the tab is hidden or the hero scrolls out of view.
-- Poster: pre-render a high-quality still of the hole in dark; used for no-WebGL, context loss, and as the first frame.
+- Poster: the CSS and SVG poster is used for no-WebGL, context loss, as the first frame and as the Off setting (no raster).
 - Requirements: WebGL2 and float render targets. Check for them and fall back otherwise.
 
 ## 9. Themes
