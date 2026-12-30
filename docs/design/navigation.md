@@ -85,6 +85,7 @@ Differences from the plan:
 - No Inspira component. The highlight is a CSS-transitioned element positioned from measured item offsets; no new dependency.
 - Mobile wordmark shows only after the hero, not on it, because the hero heading already carries the name. The mobile bar is compact and centred, not full width.
 - Links are `/#id` and handled in `SiteNav.vue`: on `/`, `$lenis.scrollTo`; on any other page, `navigateTo({ path: '/', hash })` and Nuxt's router jumps to the section. A custom scroll after `page:finish` was tried and the router overrode it.
-- Scroll-spy uses ScrollTrigger and is rebuilt on every `page:finish`; ids missing from a page are skipped, so other pages have no active item. The last section triggers at `top 75%`, since it can never reach mid-screen before the page ends.
+- Scroll-spy uses ScrollTrigger and is rebuilt on every `page:finish`; ids missing from a page are skipped, so other pages have no active item. Every section starts at mid-screen, except that the last one's start is clamped to the max scroll, since it can never reach mid-screen before the page ends; where ranges touch, the lowest active section wins. (An earlier fixed `top 75%` start for the last section overlapped Writing and hid Find me.)
 - The desktop wordmark cannot wrap (it broke onto two lines at 768px).
 - Orange is not used in the nav.
+- The theme toggle and hero settings button are not part of the nav. They live in the corner controls hub (`ControlsHub.vue`), described in `design-system-plan.md`, section 8.

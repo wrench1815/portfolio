@@ -42,6 +42,10 @@ Nav: minimal, fixed, anchors to sections plus a Blog link once it exists (floati
 5. **Writing.** Until posts exist, one line saying posts are coming. Do not fake post titles. Layout reserves the slot so adding posts does not move other sections.
 6. **Find me.** Four icons orbit a centre avatar (the same image as About, see Avatar), as morphing blobs. Each has a curved light streak that runs from the icon to the centre; there is no base line. Hovering an icon pauses the ring, shows its name, and draws its line in full while the other streaks fade out. No contact form. Touch has no hover, so names appear only on hover; icons carry `aria-label`s. The effect is plain CSS and SVG (`animate-orbit`, `animate-beam`, `animate-blob` in `tailwind.css`), no Inspira component: Inspira's AnimatedBeam measures its path once and cannot follow moving icons.
 
+### Loading screen
+
+`HomeLoader` gates the home page on every full load (it is not shown again when navigating back to Home within a visit). A ring fills to 90% over about 6 s, a deliberate cheat that hides loading hiccups, then jumps to 100% once the page is ready and shows "Click to enter" ("Tap to enter" on touch). Only the circle is the click target and the only place the pointer cursor shows. Ready means fonts, `window.load`, the saved hero settings and the hero's first drawn frame (skipped when quality is Off or WebGL2 is missing). After 10 s the button appears regardless. The hero's intro waits for the tap (`hold` prop), and Lenis is stopped until then.
+
 ## 5. Motion per section
 
 - Hero: orbit on pointer, one-time intro sequence (name, line, call to action), scroll drives the fall-in.

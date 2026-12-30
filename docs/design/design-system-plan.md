@@ -40,7 +40,15 @@ Rule: this is a complete rewrite. Nothing from the old site is reused or restore
 
 ## 3. Decision: daisyUI is dropped
 
-Decided and done. Aurora tokens are plain CSS variables mapped onto the shadcn-style names Inspira reads (`background`, `foreground`, `card`, `muted`, `border`, `primary`, `accent`) in `tailwind.css`. The `dark:` variant is tied to `data-mode="dark"`. Tokens in `space-theme.css` now apply at `:root` (and `.space`); the light override is `:root[data-mode='light']`. The switch is `ThemeToggle` (top-right corner, left of the hero settings button) calling `app/utils/toggle-theme.ts`: it sets `data-mode` on `<html>`, saves it to `localStorage` (`theme-mode`), and plays an event-horizon wipe through the View Transitions API (light spreads out of the toggle, dark collapses back into it, with a teal to orange photon ring on the edge; styles at the end of `tailwind.css`). An inline head script in `nuxt.config.ts` restores the saved mode before first paint; dark is the default and the OS setting is ignored. Browsers without View Transitions switch instantly. The hero section carries `.space data-mode="dark"` so it stays dark in both modes.
+Decided and done. Aurora tokens are plain CSS variables mapped onto the shadcn-style names Inspira reads (`background`, `foreground`, `card`, `muted`, `border`, `primary`, `accent`) in `tailwind.css`. The `dark:` variant is tied to `data-mode="dark"`. Tokens in `space-theme.css` now apply at `:root` (and `.space`); the light override is `:root[data-mode='light']`. The switch is `ThemeToggle`, one of the two buttons in the corner controls hub (see below). It sets `data-mode` on `<html>` and saves it to `localStorage` (`theme-mode`). An inline head script in `nuxt.config.ts` restores the saved mode before first paint; dark is the default and the OS setting is ignored. The hero section carries `.space data-mode="dark"` so it stays dark in both modes.
+
+Three ways to animate the switch, chosen in the hero settings panel ("Theme animation", saved in `hero-settings` as `themeAnim`):
+
+- **Hyperspace jump** (default, `app/utils/toggle-theme.ts`, shader `app/shaders/warp-jump.ts`): an `ogl` star tunnel on a transparent overlay canvas. Stars streak into the toggle, a flash covers the swap, then they fly back out. `warmThemeWipe()` compiles the shader on idle, only while jump is the saved choice.
+- **Ring wipe** (`app/utils/toggle-theme-classic.ts`, styles under the "CLASSIC" comment in `tailwind.css`): the older View Transitions wipe with a squiggly glowing edge. Browsers without View Transitions switch instantly.
+- **Instant**: no animation.
+
+Touch devices (`isTouch()`, `(pointer: coarse)`) always switch instantly because the animations lag there; the settings accordion is hidden on them. The animated paths share a slow-device bail-out: after 3 skipped frames the median of the next 7 is taken, and above 40 ms it cuts to the final state and stores `theme-wipe-slow` in `localStorage`, so every later toggle on that browser is instant. Picking Jump or Ring wipe in the settings clears that flag to retry. Rejected on the way (do not retry): a CSS accretion ring (flashed), an `ogl` black-hole cover (looked bad), view-transition page suck-ins, and a `backdrop-filter: url()` live-page bend (Chromium ignores SVG filters on view-transition layers; the live version bands at 8 bits).
 
 ## 4. Page list (bare bones first)
 
@@ -85,7 +93,9 @@ Fonts are self-hosted with `@nuxt/fonts` (done), replacing the Google Fonts `@im
 
 ## 8. Components
 
-Built so far, in `app/components/`: `HorizonHero`, `HeroName`, `HeroPull`, `PosterRings` and `HeroSettings` (hero), `SiteNav` and `NavTrack` (nav); the footer is in `app/layouts/default.vue`. No Inspira or nxui component is in use; add them one at a time as a section needs them (`inspira-ui` skill, which also covers nxui; its daisyUI notes are stale: use the Aurora tokens).
+Built so far, in `app/components/`: `HorizonHero`, `HeroName`, `HeroPull`, `PosterRings` and `HeroSettings` (hero), `HomeLoader` (tap-to-enter gate), `SiteNav` and `NavTrack` (nav), `ControlsHub` and `ThemeToggle` (corner controls); the footer is in `app/layouts/default.vue`.
+
+Corner controls hub: `ControlsHub` is the one always-visible round button at the top right. It opens a column below it holding `ThemeToggle` and, on the home page, the hero settings button, and collapses it again (state in `useControlsHub()`). A press outside any `data-hub` element, or Escape, collapses it, and collapsed buttons are `inert`. The settings panel opens to the left of its button so it fits narrow screens. Look: the hub's icon is the accent orange when closed and the button fills solid orange (`bg-accent`) when open; the theme and settings buttons stay muted, because orange on them did not work on the light theme. The theme and settings icons are Remix Fill variants (`RiSunFill`, `RiMoonFill`, `RiEqualizerFill`). No Inspira or nxui component is in use; add them one at a time as a section needs them (`inspira-ui` skill, which also covers nxui; its daisyUI notes are stale: use the Aurora tokens).
 Still to write: `TimelineItem` if `/experience` is built. The planned `SectionPanel`, `ProjectRow` and `SiteFooter` were not needed so far: sections and rows are plain markup in `index.vue`.
 
 ## 9. Performance and fallbacks
@@ -93,11 +103,13 @@ Still to write: `TimelineItem` if `/experience` is built. The planned `SectionPa
 - Done: quality tiers (Low, Medium, High) with an Auto frame-time probe that only steps down, plus Still and Off, chosen in the hero settings popover.
 - Done: static fallback (CSS and inline SVG poster, no raster) for no WebGL, context loss or very weak GPUs; it is also the Off setting.
 - Done: rendering pauses when the tab is hidden or the hero is off-screen.
+- Done: the theme switch skips its animation on touch and on machines that proved slow (section 3).
+- Done: the loader waits for fonts, `window.load`, the saved hero settings and the hero's first frame (see `home-page.md`).
 - Not needed so far: lazy-hydrating below-the-fold Inspira components (none are used).
 
 ## 10. Build order (bare bones, one section at a time, checked in the browser pane each time)
 
-1. Done: `space-theme.css` tokens (applied at `:root`), `tailwind.css` mapping (daisyUI removed), fonts self-hosted via `@nuxt/fonts` (families and weights in `nuxt.config.ts`), and the light/dark switch with its wipe.
+1. Done: `space-theme.css` tokens (applied at `:root`), `tailwind.css` mapping (daisyUI removed), fonts self-hosted via `@nuxt/fonts` (families and weights in `nuxt.config.ts`), and the light/dark switch with its hyperspace-jump animation.
 2. Done except page transitions: nav, footer and the shared layout (`error.vue` uses it).
 3. Done except scroll fall-in: black hole and sky per `landing-page.md`, with the settings popover, poster fallback and tilt.
 4. Done (shell): all six home sections with the decided copy and the Find me orbit. Reveals are not built (see `home-page.md`).
