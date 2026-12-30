@@ -30,14 +30,16 @@ const CAM_D = 20 // must match CAM_D in the shader
 // 'auto' probes and only steps down; a pinned quality fixes the tier and skips the probe.
 // `still` renders one frame at the device's starting tier and then stops (the Off setting).
 const props = withDefaults(
-  defineProps<{ quality?: 'auto' | 'low' | 'medium' | 'high'; still?: boolean }>(),
-  { quality: 'auto', still: false },
+  defineProps<{ quality?: 'auto' | 'low' | 'medium' | 'high'; still?: boolean; hold?: boolean }>(),
+  { quality: 'auto', still: false, hold: false },
 )
 const PINNED = { high: 0, medium: 1, low: 2 } as const
 const STILL_MAX_MS = 300 // Auto only: if even one frame takes this long, give up on the shader
 // Auto steps down high -> medium -> low -> still (one frame) -> off (the CSS poster, via this event).
 // `live`: the canvas is fully visible, so the poster behind it can stop (true), or it faded out (false).
-const emit = defineEmits<{ off: []; live: [boolean] }>()
+// `ready`: the first frame is drawn (or WebGL2 is missing and there will be none). While `hold` is true
+// the canvas renders but stays hidden and the intro waits, so the loading screen can gate the reveal.
+const emit = defineEmits<{ off: []; live: [boolean]; ready: [] }>()
 
 const canvas = ref<HTMLCanvasElement>()
 
@@ -57,7 +59,7 @@ onMounted(() => {
     powerPreference: 'high-performance',
   })
   // Without WebGL2 the CSS gradient on the host stays as the still frame.
-  if (!renderer.isWebgl2) return
+  if (!renderer.isWebgl2) return emit('ready')
   const gl = renderer.gl
   // HDR bloom and the particle swarm need float render targets; without them the scene shader
   // finishes the image itself (no bloom, no particles).
@@ -340,7 +342,7 @@ onMounted(() => {
   let frames = 0
   let acc = 0
   let skip = 8
-  const tick = (time: number, dtMs: number) => {
+  const frame = (time: number, dtMs: number) => {
     if (skip > 0) {
       skip--
     } else if (!pinned && !stilled) {
@@ -389,6 +391,15 @@ onMounted(() => {
     pU.tA!.value = gA!.uniform.value
     pU.tB!.value = gB!.uniform.value
     fullTargets()
+  }
+
+  let announced = false
+  const tick = (time: number, dtMs: number) => {
+    frame(time, dtMs)
+    if (announced) return
+    announced = true
+    gl.finish() // shaders compiled and the first frame is really on the GPU
+    emit('ready')
   }
 
   let running = false
@@ -450,9 +461,15 @@ onMounted(() => {
   el.addEventListener('webglcontextlost', onLost)
 
   // Intro: the canvas fades over the poster while the hole opens up (uIntro drives disk, glow, sky, swarm).
-  gsap.to(el, { opacity: 1, duration: 1.4, ease: 'power1.out', onComplete: () => emit('live', true) })
   if (props.still) u.uIntro!.value = 1
-  else gsap.to(u.uIntro!, { value: 1, duration: 3.4, ease: 'power2.out', delay: 0.2 })
+  let introStarted = false
+  const startIntro = () => {
+    introStarted = true
+    gsap.to(el, { opacity: 1, duration: 1.4, ease: 'power1.out', onComplete: () => emit('live', true) })
+    if (!props.still) gsap.to(u.uIntro!, { value: 1, duration: 3.4, ease: 'power2.out', delay: 0.2 })
+  }
+  if (!props.hold) startIntro()
+  watch(() => props.hold, (h) => !h && !introStarted && startIntro())
 
   cleanup = () => {
     gsap.ticker.remove(tick)

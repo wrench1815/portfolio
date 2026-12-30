@@ -12,6 +12,21 @@ import { gsap } from 'gsap'
 
 const { settings, quality, ready } = useHeroSettings()
 const posterEl = ref<HTMLElement>()
+// Loading gate (HomeLoader): shown once per visit. The hero holds its intro until the tap.
+const entered = useState('home-entered', () => false)
+const heroReady = ref(false)
+const pageLoaded = ref(false)
+onMounted(async () => {
+  await Promise.all([
+    document.fonts.ready,
+    new Promise((r) => (document.readyState === 'complete' ? r(0) : window.addEventListener('load', r, { once: true }))),
+  ])
+  pageLoaded.value = true
+})
+// With quality Off, or when the shader gave up or has no WebGL2, there is no shader to wait for.
+const assetsReady = computed(
+  () => pageLoaded.value && ready.value && (quality.value === 'off' || autoOff.value || heroReady.value),
+)
 // Auto can drop all the way to the poster when even a single frame is too slow; reset on any change.
 const autoOff = ref(false)
 // True once the shader canvas fully covers the poster: the poster then stops animating and updating.
@@ -43,7 +58,9 @@ onMounted(() => {
     let cx = 0
     let cy = 0
     let visible = true
-    const io = new IntersectionObserver(([e]) => (visible = !!e?.isIntersecting))
+    const io = new IntersectionObserver(([e]) => {
+      visible = !!e?.isIntersecting
+    })
     io.observe(el)
     const follow = (_t: number, dtMs: number) => {
       if (!heroTilt.on || !visible || shaderLive.value || document.hidden) return
@@ -122,15 +139,8 @@ const links = [
 
 <template>
   <div>
+    <HomeLoader :ready="assetsReady" :entered="entered" @enter="entered = true" />
     <HeroSettings />
-    <button
-      v-if="tiltNeedsTap && settings.tilt"
-      type="button"
-      class="fixed left-4 top-4 z-[60] rounded-full border border-border bg-card/90 px-3 py-1.5 text-xs font-semibold text-foreground backdrop-blur"
-      @click.stop="enableHeroTilt()"
-    >
-      Tap to enable tilt
-    </button>
     <HeroPull :enabled="settings.pull" />
     <main>
       <!-- 1. Horizon -->
@@ -154,6 +164,8 @@ const links = [
             :key="quality"
             :quality="quality === 'still' ? 'auto' : quality"
             :still="quality === 'still'"
+            :hold="!entered"
+            @ready="heroReady = true"
             @off="((autoOff = true), (shaderLive = false))"
             @live="shaderLive = $event"
           />
