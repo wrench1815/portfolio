@@ -1,70 +1,104 @@
 <script setup lang="ts">
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
-// Fixed starfield and nebula behind the sections below the hero (shader mode only, dark mode only).
-// The star layers are the poster's (space-theme.css) and tile, so they wrap on a modulo and drift at
-// different rates for depth. The nebula is one tall static layer that drifts slowly. Everything is
-// transform-only and is driven by a plain ScrollTrigger on Lenis' scroll events: no ticker callback.
-const far = ref<HTMLElement>()
-const near = ref<HTMLElement>()
-const neb = ref<HTMLElement>()
-let st: ScrollTrigger | undefined
+// The page behind the sections below the hero (shader mode, dark mode): the hero's own sky (same star
+// and nebula functions, `skyBakeFragment`) rendered ONCE into a wide panorama on a 2D canvas, then moved
+// with the compositor only: a slow left-right drift (CSS animation, like the hero's yaw sway) and a
+// vertical parallax from the scroll. The WebGL context that bakes it is released straight away, so
+// nothing runs per frame and the sky is exactly the hero's, plus a stronger nebula.
+const PAN = 1.7 // panorama width in screens
+const DROP = 520 // extra height for the scroll parallax, px
+const FACTOR = 0.12 // how much of the scroll the sky follows
 
-onMounted(() => {
-  const set = (el: HTMLElement | undefined, y: number) => el && (el.style.transform = `translate3d(0,${-y}px,0)`)
+const outer = ref<HTMLElement>()
+const sky = ref<HTMLCanvasElement>()
+const ready = ref(false)
+let st: ScrollTrigger | undefined
+let dead = false
+
+onMounted(async () => {
+  const dst = sky.value
+  if (!dst) return
+  const w = Math.round(innerWidth * PAN)
+  const h = innerHeight + DROP
+  const [{ Renderer, Program, Mesh, Triangle }, { quadVertex, skyBakeFragment }] = await Promise.all([
+    import('ogl'),
+    import('~/shaders/horizon'),
+  ])
+  if (dead) return
+  const src = document.createElement('canvas')
+  const renderer = new Renderer({ canvas: src, webgl: 2, alpha: false, antialias: false, depth: false, dpr: 1 })
+  if (!renderer.isWebgl2) return
+  const gl = renderer.gl
+  renderer.setSize(w, h)
+  const program = new Program(gl, {
+    vertex: quadVertex,
+    fragment: skyBakeFragment,
+    uniforms: { uRes: { value: [w, h] }, uUnit: { value: innerHeight * 0.98 }, uTime: { value: 40 }, uOct: { value: 4 }, uCam: { value: [0, 0] } },
+    depthTest: false,
+    depthWrite: false,
+  })
+  renderer.render({ scene: new Mesh(gl, { geometry: new Triangle(gl), program, frustumCulled: false }) })
+  dst.width = w
+  dst.height = h
+  dst.getContext('2d')!.drawImage(src, 0, 0)
+  gl.getExtension('WEBGL_lose_context')?.loseContext()
+  ready.value = true
+
   st = ScrollTrigger.create({
     start: 0,
     end: 'max',
     onUpdate: () => {
-      const y = scrollY
-      set(far.value, (y * 0.06) % 300)
-      set(near.value, (y * 0.16) % 380)
-      set(neb.value, Math.min(y * 0.1, 700))
+      if (outer.value) outer.value.style.transform = `translate3d(0,${-Math.min(scrollY * FACTOR, DROP)}px,0)`
     },
   })
 })
-onBeforeUnmount(() => st?.kill())
+onBeforeUnmount(() => {
+  dead = true
+  st?.kill()
+})
 </script>
 
 <template>
-  <div class="space-backdrop" aria-hidden="true">
-    <div ref="neb" class="space-neb" />
-    <div ref="far" class="poster-stars poster-stars-far" />
-    <div ref="near" class="poster-stars poster-stars-near" />
+  <div class="space-backdrop" :class="{ 'is-ready': ready }" aria-hidden="true">
+    <div ref="outer" class="space-backdrop-y">
+      <canvas ref="sky" class="space-backdrop-sky" :style="{ width: `${PAN * 100}vw` }" />
+    </div>
   </div>
 </template>
 
 <style>
 .space-backdrop {
-  --px: 0;
-  --py: 0;
   position: fixed;
   inset: 0;
   z-index: -10;
   overflow: hidden;
   pointer-events: none;
-  animation: backdrop-in 1.4s ease-out both;
+  opacity: 0;
+  transition: opacity 1.4s ease-out;
+}
+.space-backdrop.is-ready {
+  opacity: 1;
 }
 :root[data-mode='light'] .space-backdrop {
   display: none; /* dark mode only for now */
 }
-/* Tall enough to wrap the tile height plus the drift. */
-.space-backdrop .poster-stars {
-  inset: -420px -30px;
-}
-.space-neb {
-  position: absolute;
-  inset: 0 0 -700px;
+.space-backdrop-y {
   will-change: transform;
-  background:
-    radial-gradient(ellipse 55% 14% at 18% 14%, rgb(0 194 168 / 0.14), transparent 70%),
-    radial-gradient(ellipse 42% 12% at 86% 34%, rgb(242 0 204 / 0.09), transparent 70%),
-    radial-gradient(ellipse 50% 13% at 28% 62%, rgb(242 139 0 / 0.06), transparent 70%),
-    radial-gradient(ellipse 60% 15% at 76% 88%, rgb(0 194 168 / 0.12), transparent 70%);
 }
-@keyframes backdrop-in {
+.space-backdrop-sky {
+  display: block;
+  height: calc(100vh + 520px);
+  will-change: transform;
+  animation: backdrop-pan 80s ease-in-out infinite alternate;
+}
+/* Left to right and back, the width the panorama has beyond one screen. */
+@keyframes backdrop-pan {
   from {
-    opacity: 0;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(calc(-100vw * 0.7), 0, 0);
   }
 }
 </style>

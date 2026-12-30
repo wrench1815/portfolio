@@ -29,34 +29,15 @@ vec3 ramp(float x) {
 }
 `
 
-export const vertex = /* glsl */ `#version 300 es
-in vec2 position;
-void main() {
-  gl_Position = vec4(position, 0.0, 1.0);
-}
-`
-
-export const fragment = /* glsl */ `#version 300 es
-precision highp float;
-precision highp int;
-
-uniform vec2 uRes;
-uniform vec2 uCenter;   // hole centre, drawing-buffer px, y up
-uniform float uScale;   // px per unit of tan(angle)
-uniform float uTime;
-uniform float uIntro;   // 0..1, one-time intro
-uniform vec2 uCam;      // yaw, pitch (rad)
-uniform int uSteps;
-uniform int uOct;
-uniform float uStepK;
-out vec4 outColor;
-
-uniform float uFinal;   // 1: tone map and finish here (no HDR path); 0: output linear HDR
-${common}
-const float R_IN = 3.0;
-const float R_OUT = 9.0;
-const int MAX_STEPS = 150;
-
+// The hero's sky (hash-grid stars and fbm nebula, in direction space). Needs `common`, `uOct` and `uTime`
+// declared first. Also used by the page backdrop (skyBakeFragment); NEB_GAIN scales the nebula there.
+const skyLib = /* glsl */ `
+#ifndef NEB_GAIN
+#define NEB_GAIN 1.0
+#endif
+#ifndef SKY_INTRO
+#define SKY_INTRO smoothstep(0.0, 0.7, uIntro)
+#endif
 float h13(vec3 p) {
   p = fract(p * 0.1031);
   p += dot(p, p.zyx + 31.32);
@@ -121,13 +102,44 @@ vec3 sky(vec3 d) {
   vec3 neb = TEAL * pow(n, 3.0) * 1.6
     + TERT * smoothstep(0.50, 0.85, w.y) * n * 0.55
     + ACCENT * smoothstep(0.60, 0.90, w.z) * n * 0.30;
-  neb *= (0.22 + band * 1.7) * (1.0 - 0.85 * dust) * 0.2;
+  neb *= (0.22 + band * 1.7) * (1.0 - 0.85 * dust) * 0.2 * NEB_GAIN;
   vec3 st = starLayer(d, 40.0, 0.0, 0.14) + starLayer(d, 75.0, 11.0, 0.18);
   if (uOct > 2) st += starLayer(d, 130.0, 23.0, 0.22);
   st *= (1.0 - 0.9 * dust) * (1.0 + 1.5 * band);
-  return BG + (neb + st) * smoothstep(0.0, 0.7, uIntro);
+  return BG + (neb + st) * SKY_INTRO;
 }
 
+`
+
+export const vertex = /* glsl */ `#version 300 es
+in vec2 position;
+void main() {
+  gl_Position = vec4(position, 0.0, 1.0);
+}
+`
+
+export const fragment = /* glsl */ `#version 300 es
+precision highp float;
+precision highp int;
+
+uniform vec2 uRes;
+uniform vec2 uCenter;   // hole centre, drawing-buffer px, y up
+uniform float uScale;   // px per unit of tan(angle)
+uniform float uTime;
+uniform float uIntro;   // 0..1, one-time intro
+uniform vec2 uCam;      // yaw, pitch (rad)
+uniform int uSteps;
+uniform int uOct;
+uniform float uStepK;
+out vec4 outColor;
+
+uniform float uFinal;   // 1: tone map and finish here (no HDR path); 0: output linear HDR
+${common}
+const float R_IN = 3.0;
+const float R_OUT = 9.0;
+const int MAX_STEPS = 150;
+
+${skyLib}
 // Thin disk sample at the equatorial crossing hp; vel = traced ray direction (camera -> scene).
 void disk(vec3 hp, vec3 vel, inout vec3 col, inout float trans) {
   float r = length(hp.xz);
@@ -493,5 +505,29 @@ void main() {
   float pe = dot(c, vec2(-vDir.y, vDir.x));
   float e = exp(-3.5 * (pe * pe * (1.0 + 2.0 * vStretch) + al * al / (1.0 + 5.0 * vStretch)));
   outColor = vec4(vCol * e, 1.0);
+}
+`
+
+// The page backdrop below the hero: the same sky, rendered once into a wide panorama (SpaceBackdrop.vue),
+// which is then panned with CSS. Planar view with the hero's scale (about one screen height per unit of tan(angle)), so stars have the hero's pixel size.
+// Tone mapped and encoded here since this goes straight to a 2D canvas.
+export const skyBakeFragment = /* glsl */ `#version 300 es
+#define NEB_GAIN 1.1
+#define SKY_INTRO 1.0
+precision highp float;
+precision highp int;
+uniform vec2 uRes;
+uniform float uUnit; // px per unit of tan(angle), as uScale in the hero
+uniform float uTime;
+uniform int uOct;
+uniform vec2 uCam; // unused, declared for camera() in the common block
+out vec4 outColor;
+${common}
+${skyLib}
+void main() {
+  vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / uUnit;
+  vec3 col = sky(normalize(vec3(p, -1.0)));
+  col = 1.0 - exp(-col * 1.1);
+  outColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);
 }
 `
