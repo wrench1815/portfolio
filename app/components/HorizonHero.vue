@@ -400,6 +400,7 @@ onMounted(() => {
     announced = true
     gl.finish() // shaders compiled and the first frame is really on the GPU
     emit('ready')
+    sync() // off-screen: this was the only frame wanted, stop the loop again
   }
 
   let running = false
@@ -421,7 +422,9 @@ onMounted(() => {
   }
   const sync = () => {
     if (stilled) return
-    const want = onScreen && !document.hidden
+    // Off-screen it still draws until the first frame is out, so the loading screen never waits on a
+    // hero that is scrolled out of view (a reload keeps the old scroll position).
+    const want = (onScreen || !announced) && !document.hidden
     if (want && !running) {
       skip = 8
       gsap.ticker.add(tick)

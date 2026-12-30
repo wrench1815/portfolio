@@ -1,8 +1,6 @@
 // Gyroscope input for touch devices: stands in for the cursor. x and y are in -1..1, like the
 // pointer, and `on` is true once real readings arrive. Portrait only (landscape swaps the axes).
 export const heroTilt = { x: 0, y: 0, on: false }
-// iOS only: true while motion access has not been granted yet. A tap is required, so the page shows a prompt.
-export const tiltNeedsTap = ref(false)
 
 const RANGE = 25 // degrees of tilt that map to a full -1..1
 const DEAD = 0.03 // about 0.75 degrees
@@ -33,22 +31,20 @@ function attach() {
 
 const askFn = () => (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> }).requestPermission
 
-// iOS: must run inside a tap (the page's "Tap to enable tilt" button, or any click).
-export function enableHeroTilt() {
+// iOS: must run inside a tap (any click, which the home page's tap-to-enter screen provides).
+function enableHeroTilt() {
   const ask = askFn()
   if (typeof ask !== 'function') return
   if (askOnTap) window.removeEventListener('click', askOnTap)
   askOnTap = undefined
-  tiltNeedsTap.value = false
   ask().then((r) => r === 'granted' && attach()).catch(() => {})
 }
 
 // Android Chrome: listening is enough (HTTPS only). iOS: Safari needs requestPermission() from a
-// user gesture, so the page shows a prompt and any tap anywhere also asks.
+// user gesture, so the first tap anywhere asks.
 export function startHeroTilt() {
   if (typeof window === 'undefined' || !('DeviceOrientationEvent' in window)) return
   if (typeof askFn() !== 'function') return attach()
-  tiltNeedsTap.value = true
   if (askOnTap) return
   askOnTap = enableHeroTilt
   window.addEventListener('click', askOnTap, { once: true })
@@ -57,7 +53,6 @@ export function startHeroTilt() {
 export function stopHeroTilt() {
   if (askOnTap) window.removeEventListener('click', askOnTap)
   askOnTap = undefined
-  tiltNeedsTap.value = false
   window.removeEventListener('deviceorientation', onOrient)
   attached = false
   baseBeta = null
