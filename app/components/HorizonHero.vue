@@ -28,7 +28,11 @@ const SIM_SPEED = 3.5 // sim time units per second
 const CAM_D = 20 // must match CAM_D in the shader
 
 // 'auto' probes and only steps down; a pinned quality fixes the tier and skips the probe.
-const props = withDefaults(defineProps<{ quality?: 'auto' | 'low' | 'medium' | 'high' }>(), { quality: 'auto' })
+// `still` renders one frame at the device's starting tier and then stops (the Off setting).
+const props = withDefaults(
+  defineProps<{ quality?: 'auto' | 'low' | 'medium' | 'high'; still?: boolean }>(),
+  { quality: 'auto', still: false },
+)
 const PINNED = { high: 0, medium: 1, low: 2 } as const
 
 const canvas = ref<HTMLCanvasElement>()
@@ -79,8 +83,8 @@ onMounted(() => {
   const u = program.uniforms
   const sceneMesh = fullscreen(program)
 
-  const pinned = props.quality !== 'auto'
-  let tier = pinned
+  const pinned = props.quality !== 'auto' || props.still
+  let tier = props.quality !== 'auto'
     ? PINNED[props.quality as keyof typeof PINNED]
     : window.innerWidth < 768 || matchMedia('(pointer: coarse)').matches
       ? 1
@@ -375,6 +379,8 @@ onMounted(() => {
 
   let running = false
   let onScreen = true
+  // Still mode: one frame (the swarm is seeded spread out, so no warm-up), redrawn on resize only.
+  const renderStill = () => tick(4, 16)
   const sync = () => {
     const want = onScreen && !document.hidden
     if (want && !running) {
@@ -386,18 +392,21 @@ onMounted(() => {
     running = want
   }
 
-  const io = new IntersectionObserver(([entry]) => {
-    onScreen = !!entry?.isIntersecting
-    sync()
-  })
-  io.observe(host)
-  document.addEventListener('visibilitychange', sync)
+  const io = props.still
+    ? undefined
+    : new IntersectionObserver(([entry]) => {
+        onScreen = !!entry?.isIntersecting
+        sync()
+      })
+  io?.observe(host)
+  if (!props.still) document.addEventListener('visibilitychange', sync)
 
   const ro = new ResizeObserver(([entry]) => {
     const r = entry!.contentRect
     cssW = r.width
     cssH = r.height
     applyTier()
+    if (props.still) renderStill()
   })
   ro.observe(host)
 
@@ -413,12 +422,13 @@ onMounted(() => {
 
   // Intro: the canvas fades over the poster while the hole opens up (uIntro drives disk, glow, sky, swarm).
   gsap.to(el, { opacity: 1, duration: 1.4, ease: 'power1.out' })
-  gsap.to(u.uIntro!, { value: 1, duration: 3.4, ease: 'power2.out', delay: 0.2 })
+  if (props.still) u.uIntro!.value = 1
+  else gsap.to(u.uIntro!, { value: 1, duration: 3.4, ease: 'power2.out', delay: 0.2 })
 
   cleanup = () => {
     gsap.ticker.remove(tick)
     gsap.killTweensOf([el, u.uIntro])
-    io.disconnect()
+    io?.disconnect()
     ro.disconnect()
     document.removeEventListener('visibilitychange', sync)
     window.removeEventListener('pointermove', onPointer)

@@ -75,7 +75,7 @@ const links = [
           data-hero-canvas
           class="hero-fallback absolute inset-0"
         >
-          <HorizonHero v-if="ready && quality !== 'off'" :key="quality" :quality="quality" />
+          <HorizonHero v-if="ready" :key="quality" :quality="quality === 'off' ? 'auto' : quality" :still="quality === 'off'" />
         </div>
         <div
           class="relative max-w-5xl transition-[opacity,filter] duration-700"

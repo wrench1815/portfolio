@@ -4,7 +4,7 @@ The landing page is the signature of the site. This file holds everything specif
 
 Status: built, committed and pushed on `chore/clean-ui`. `HorizonHero.vue` and `app/shaders/horizon.ts` hold the shader (raymarched lensing, disk with Doppler and redshift, lensed sky), HDR bloom, the GPGPU particle swarm with lensed images, chromatic fringing, tiers and the frame-time probe. `HeroName.vue` pulls the name's letters toward the cursor. Not built: scroll fall-in (see `home-page.md`). The first prototype (`/demo/horizon`) was deleted in the clean-slate reset and is not recoverable from git; the "Status in prototype" column in section 2 describes it.
 
-Hero settings (not in the original spec): a floating button opens a popover with the quality tier (Off, Auto, Low, Medium, High) and two text toggles, both off by default. Hide text hides the hero text. Pull text in spirals the text toward the hole and shrinks it with distance; nothing is hidden.
+Hero settings (not in the original spec): a floating button opens a popover with the quality tier (Off, Auto, Low, Medium, High). Off renders one still frame with the same shader at the device's starting tier, then stops (no loop, no particle motion); the CSS poster only shows before it is ready or without WebGL2 and two text toggles, both off by default. Hide text hides the hero text. Pull text in spirals the text toward the hole and shrinks it with distance; nothing is hidden.
 
 Deviations from this spec as built:
 

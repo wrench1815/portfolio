@@ -3,7 +3,7 @@
 export type HeroQuality = 'off' | 'auto' | 'low' | 'medium' | 'high'
 
 export const HERO_QUALITIES: { id: HeroQuality; label: string; hint: string }[] = [
-  { id: 'off', label: 'Off', hint: 'Still frame, no rendering' },
+  { id: 'off', label: 'Off', hint: 'One still frame, no animation' },
   { id: 'auto', label: 'Auto', hint: 'Adapts to your device' },
   { id: 'low', label: 'Low', hint: 'Fewest particles, no bloom' },
   { id: 'medium', label: 'Medium', hint: 'Half the particles' },

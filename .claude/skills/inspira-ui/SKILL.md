@@ -9,9 +9,10 @@ Inspira UI is a copy-paste registry, not an npm package. Source of truth is GitH
 
 ## Already set up
 
+- Smooth scroll is Lenis driven by GSAP's ticker; do not add another scroll or animation loop. Shaders use `ogl`, not Three.js.
 - Packages installed: `@vueuse/core`, `motion-v`, `tw-animate-css`, `@inspira-ui/plugins`.
-- `app/assets/css/tailwind.css` already has: `tw-animate-css`, the Inspira Tailwind plugin (`.bg-grid*`, `.bg-dot`, `--<color>-<shade>` variables), a `dark:` variant tied to `data-theme='nordDark'`, and a `@theme inline` block mapping shadcn-style tokens (`background`, `foreground`, `card`, `muted`, `border`, `ring`, ...) onto daisyUI variables.
-- Do NOT redefine `primary`, `secondary` or `accent`, and do not paste Inspira's shadcn `:root` / `.dark` blocks: they would override the daisyUI nord themes.
+- `app/assets/css/tailwind.css` already has: `tw-animate-css`, the Inspira Tailwind plugin (`.bg-grid*`, `.bg-dot`, `--<color>-<shade>` variables), a `dark:` variant tied to `data-mode='dark'`, and a `@theme inline` block mapping shadcn-style tokens (`background`, `foreground`, `card`, `muted`, `primary`, `accent`, `border`, `ring`, ...) onto the Aurora variables in `app/assets/css/space-theme.css`.
+- Do NOT redefine those tokens, and do not paste Inspira's shadcn `:root` / `.dark` blocks: they would override the Aurora palette. There is no daisyUI.
 - `cn()` comes from `@inspira-ui/plugins`. No `clsx` / `tailwind-merge` install and no local `lib/utils` needed.
 
 ## Workflow
@@ -27,9 +28,9 @@ Inspira UI is a copy-paste registry, not an npm package. Source of truth is GitH
    List the folder first (`gh api .../ui/<kebab-name>`) so no sibling file is missed.
 3. **Read every import before copying.** Report to the user any package beyond the four above (`three`, `ogl`, `gsap`, `@tresjs/nuxt`, icon libs, ...) and what it costs in bundle size. Install only after the user agrees. This is a portfolio: prefer light components.
 4. **Place it** at `app/components/Inspira/<PascalName>/<PascalName>.vue` (PascalCase folders, like `AnimatedBackground/`). Nuxt auto-imports it as `<InspiraPascalName>`. Fix any imports that point at Inspira's own paths (`~/components/inspira/...`, `@/lib/utils`) to the new location, and keep any attribution comment from the source (MIT).
-5. **Adapt to project tokens.** Replace hard-coded colours with daisyUI or `nord-*` tokens (`bg-base-100`, `text-primary`, `bg-nord-frost`, ...). Never use `Math.random()` for colour or tone choice; see `app/utils/content-tone-*.ts` for the deterministic approach.
+5. **Adapt to project tokens.** Replace hard-coded colours with the Aurora tokens (`bg-background`, `text-primary`, `text-accent`, `border-border`, or `var(--sp-*)` directly). Never use `Math.random()` for colour choice; derive it deterministically.
 6. **Check interactions with existing features:**
-   - Both themes (`nordLight`, `nordDark`): look at the component in each.
+   - Both modes (`data-mode` dark and light): look at the component in each.
    - SSR and client-only: see "Client-only rendering" below.
 7. **Verify.** Run `pnpm build` (or `pnpm dev` and look at the page). Report what was and was not checked.
 
@@ -38,7 +39,7 @@ Inspira UI is a copy-paste registry, not an npm package. Source of truth is GitH
 Source: Nuxt 4 docs (`<ClientOnly>`, components directory, lazy hydration). This site is prerendered, so server HTML must not touch browser APIs.
 
 1. **First read the component.** If `window`, `document`, `requestAnimationFrame` or WebGL (`ogl`, `three`) are used only inside `onMounted` / event handlers, it is SSR-safe as is (`RibbonBackground` + `ShaderToy` rendered fine this way). If they run at setup time or at module top level, it is not.
-2. **Not SSR-safe, or canvas-only:** wrap the usage in `<ClientOnly>` and give it a `#fallback` slot with the same size as the final element (for example a `div` with the same height and `bg-base-200`) so the layout does not shift. Content inside `<ClientOnly>` is dropped from the server build, so CSS used only there may not be inlined in the first HTML.
+2. **Not SSR-safe, or canvas-only:** wrap the usage in `<ClientOnly>` and give it a `#fallback` slot with the same size as the final element (for example a `div` with the same height and `bg-card`) so the layout does not shift. Content inside `<ClientOnly>` is dropped from the server build, so CSS used only there may not be inlined in the first HTML.
 3. **Never needed on the server:** name the file `Thing.client.vue`. It then renders only after mount. This works only through auto-import or `#components`, not an explicit import of the file path. Pass attributes sparingly, since the server renders only a placeholder.
 4. **Below the fold or heavy:** use the `Lazy` prefix with a hydration strategy, for example `<LazyInspiraRibbonBackground hydrate-on-visible />`. One strategy per component, written in the template (not via `v-bind` objects). A prop change triggers hydration immediately. `hydrate-on-visible` only delays hydration, the server still renders the markup, so combine it with `<ClientOnly>` if the server cannot render it. Lazy hydration is on by default in Nuxt 4, no flag needed. Avoid `hydrate-never` on interactive components.
 5. If a hydration mismatch warning appears in dev, the component is rendering different output on server and client. Fix it with `<ClientOnly>` instead of hiding the warning.
@@ -49,13 +50,13 @@ The Nuxt docs do not cover `onMounted` versus `import.meta.client` guards or pre
 ## Learned from testing BorderBeam
 
 - Copy only the `.vue`; `index.ts` (a barrel export) is not needed because Nuxt auto-imports.
-- Pass theme tokens through props instead of editing the source, e.g. `color-from="var(--color-primary)"`. Props that feed `v-bind()` in CSS accept `var(...)` strings.
+- Pass theme tokens through props instead of editing the source, e.g. `color-from="var(--color-primary)"` (maps to `--sp-main`). Props that feed `v-bind()` in CSS accept `var(...)` strings.
 - Upstream bug: `BorderBeam` defaults `duration` to `15000` but renders it as seconds. Always pass `:duration` (about 8 to 15). Check other components for the same ms/s mismatch.
 - `pnpm build` takes about 20 s. A page that uses the component gets its own CSS chunk in `.output/public/_nuxt/`; Tailwind arbitrary classes land in the main CSS.
 - Components can depend on sibling folders (`RibbonBackground` imports `../shader-toy`, which needs `ogl`). Read the imports of every file you copy, recursively, and report the extra package (`ogl` is the light WebGL option; `three` is heavy).
 - Nuxt scans `.ts` files inside `app/components/` as components. A helper like `InspiraShaderToy.ts` next to `ShaderToy.vue` collides on the component name. Put non-component `.ts` files in `app/utils/` (kebab-case file name, e.g. `inspira-shader-toy.ts`) and import them via `~/utils/...`.
 - Under our folder layout `<ShaderToy>` would resolve to `<InspiraShaderToy>`. Import sibling components explicitly instead of relying on auto-import.
-- Some components only accept `#hex` colours (`RibbonBackground` parses hex), so `var(--color-*)` does not work there. Pass nord hex values, and use a `transparent` prop if the component has one.
+- Some components only accept `#hex` colours (`RibbonBackground` parses hex), so `var(--color-*)` does not work there. Pass Aurora hex values from `space-theme.css`, and use a `transparent` prop if the component has one.
 - After `pnpm add` while `pnpm dev` runs, Vite re-optimises and may reload once. Add the package to `vite.optimizeDeps.include` only if it keeps reloading.
 - A temporary page such as `app/pages/inspira-test.vue` is fine for testing. Delete it afterwards.
 - After adding a new page while `pnpm dev` is running, the dev server can miss it: the route returns 404 or the page renders without its Tailwind classes (utilities never generated). Renaming the file does not always help. Restart the dev server, then re-check computed styles before judging any visual result.
