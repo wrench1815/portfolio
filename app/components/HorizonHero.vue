@@ -27,6 +27,10 @@ const WINDOW = 45
 const SIM_SPEED = 3.5 // sim time units per second
 const CAM_D = 20 // must match CAM_D in the shader
 
+// 'auto' probes and only steps down; a pinned quality fixes the tier and skips the probe.
+const props = withDefaults(defineProps<{ quality?: 'auto' | 'low' | 'medium' | 'high' }>(), { quality: 'auto' })
+const PINNED = { high: 0, medium: 1, low: 2 } as const
+
 const canvas = ref<HTMLCanvasElement>()
 
 let cleanup = () => {}
@@ -75,7 +79,12 @@ onMounted(() => {
   const u = program.uniforms
   const sceneMesh = fullscreen(program)
 
-  let tier = window.innerWidth < 768 || matchMedia('(pointer: coarse)').matches ? 1 : 0
+  const pinned = props.quality !== 'auto'
+  let tier = pinned
+    ? PINNED[props.quality as keyof typeof PINNED]
+    : window.innerWidth < 768 || matchMedia('(pointer: coarse)').matches
+      ? 1
+      : 0
 
   // --- HDR target, bloom chain, composite ------------------------------------------------------
   const rtOpts = {
@@ -325,7 +334,7 @@ onMounted(() => {
   const tick = (time: number, dtMs: number) => {
     if (skip > 0) {
       skip--
-    } else {
+    } else if (!pinned) {
       acc += dtMs
       if (++frames === WINDOW) {
         if (acc / WINDOW > SLOW_MS && tier < TIERS.length - 1) {

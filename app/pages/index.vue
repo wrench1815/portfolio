@@ -8,6 +8,8 @@ import {
   RiTwitterXFill,
 } from '@remixicon/vue'
 
+const { quality, ready } = useHeroSettings()
+
 useSeoMeta({
   title: 'Websites, games and AI experiments',
   description:
@@ -59,6 +61,7 @@ const links = [
 
 <template>
   <div>
+    <HeroSettings />
     <main>
       <!-- 1. Horizon -->
       <section id="horizon" class="relative flex min-h-screen items-end overflow-hidden px-[6vw] pb-[12vh] pt-32">
@@ -70,7 +73,7 @@ const links = [
           data-hero-canvas
           class="hero-fallback absolute inset-0"
         >
-          <HorizonHero />
+          <HorizonHero v-if="ready && quality !== 'off'" :key="quality" :quality="quality" />
         </div>
         <div class="relative max-w-5xl">
           <HeroName class="block font-display text-[clamp(2.75rem,10vw,9rem)] font-extrabold leading-[0.95] tracking-tight" />
