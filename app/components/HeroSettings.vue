@@ -29,7 +29,7 @@ useEventListener('keydown', (e: KeyboardEvent) => {
 </script>
 
 <template>
-  <div ref="root" class="fixed right-4 top-4 z-50">
+  <div ref="root" class="fixed right-[4.75rem] top-4 z-50">
     <button
       type="button"
       aria-label="Settings"

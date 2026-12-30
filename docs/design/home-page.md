@@ -1,6 +1,6 @@
 # Home page plan
 
-Status: shell built (commit `1095a8e`): all six sections, nav, footer, copy as decided. Hero built, with its settings popover (see `landing-page.md`). Not built yet: scroll fall-in and section reveals, Open Graph image, the light/dark mode switch, and the other pages. The hero is specified separately in `landing-page.md`; this file covers the whole page around it. Direction and tokens come from `design-system-plan.md` and `palette.md`.
+Status: shell built (commit `1095a8e`): all six sections, nav, footer, copy as decided. Hero built, with its settings popover (see `landing-page.md`). The light/dark switch is built (see `design-system-plan.md`, section 3). Not built yet: scroll fall-in and section reveals, Open Graph image, and the other pages. The hero is specified separately in `landing-page.md`; this file covers the whole page around it. Direction and tokens come from `design-system-plan.md` and `palette.md`.
 
 Skills applied: `build-awwwards-quality-sites` (direction, motion, assets), `no-ai-design-slop` (section and content gates), `cinematic-gsap-lenis-motion-system` (scroll choreography), `inspira-ui` (only where a section needs an effect). Run `audit-ai-design-slop` on the finished page.
 
@@ -116,7 +116,7 @@ Owner's own AI-generated image, saved as `public/avatar.webp` (1664x2432, WebP q
 
 ## 9. Build order
 
-1. Partly done: self-hosted fonts are in; the light/dark mode switch is not built (`design-system-plan.md`, build order).
+1. Partly done: self-hosted fonts are in; the light/dark mode switch is built (`design-system-plan.md`, section 3).
 2. Done: `app/pages/index.vue` with the six sections as static content and the nav.
 3. Done: hero shader and intro (`landing-page.md`). The hero settings popover was audited with `audit-ai-design-slop` and fixed (mobile overlap, colour roles, scrollbar, FPS debug removed).
 4. Not started: scroll fall-in and section reveals.

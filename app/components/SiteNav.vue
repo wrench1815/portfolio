@@ -23,6 +23,8 @@ const activeId = useActiveSection(['horizon', ...items.map((i) => i.id)])
 </script>
 
 <template>
+  <ThemeToggle />
+
   <!-- Desktop: floating pill, top centre -->
   <nav
     class="fixed left-1/2 top-4 z-50 hidden -translate-x-1/2 items-center gap-4 rounded-full border border-border bg-background/60 py-1.5 pl-5 pr-1.5 backdrop-blur-md md:flex"

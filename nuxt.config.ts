@@ -4,6 +4,14 @@ export default defineNuxtConfig({
   app: {
     head: {
       meta: [{ name: 'copyright', content: 'Hardeep Kumar' }],
+      // Restores the saved light/dark mode before first paint (no flash). Dark is the default.
+      script: [
+        {
+          innerHTML:
+            "try{document.documentElement.dataset.mode=localStorage.getItem('theme-mode')==='light'?'light':'dark'}catch(e){document.documentElement.dataset.mode='dark'}",
+          tagPosition: 'head',
+        },
+      ],
       link: [
         {
           rel: 'icon',

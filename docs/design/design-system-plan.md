@@ -1,6 +1,6 @@
 # Design system plan: portfolio rebuild
 
-Status: shell and hero are built on `chore/clean-ui`. Tokens, fonts, nav, layout, footer, the black hole hero and the home page sections exist (see section 10 for what is done). Still to build: the light/dark mode switch, page transitions, scroll fall-in and section reveals, the `/about`, `/experience` and `/project` pages, the Open Graph image, and the final quality pass.
+Status: shell and hero are built on `chore/clean-ui`. Tokens, fonts, nav, layout, footer, the black hole hero and the home page sections exist (see section 10 for what is done). The light/dark mode switch is built (section 3). Still to build: page transitions, scroll fall-in and section reveals, the `/about`, `/experience` and `/project` pages, the Open Graph image, and the final quality pass.
 Landing page (hero and sky) has its own spec: `landing-page.md`.
 Colour values and their logic: see `palette.md`.
 
@@ -40,7 +40,7 @@ Rule: this is a complete rewrite. Nothing from the old site is reused or restore
 
 ## 3. Decision: daisyUI is dropped
 
-Decided and done. Aurora tokens are plain CSS variables mapped onto the shadcn-style names Inspira reads (`background`, `foreground`, `card`, `muted`, `border`, `primary`, `accent`) in `tailwind.css`. The `dark:` variant is tied to `data-mode="dark"`. Tokens in `space-theme.css` now apply at `:root` (and `.space`); the light override is `:root[data-mode='light']`. Remaining work: the mode switch that sets `data-mode` on the root.
+Decided and done. Aurora tokens are plain CSS variables mapped onto the shadcn-style names Inspira reads (`background`, `foreground`, `card`, `muted`, `border`, `primary`, `accent`) in `tailwind.css`. The `dark:` variant is tied to `data-mode="dark"`. Tokens in `space-theme.css` now apply at `:root` (and `.space`); the light override is `:root[data-mode='light']`. The switch is `ThemeToggle` (top-right corner, left of the hero settings button) calling `app/utils/toggle-theme.ts`: it sets `data-mode` on `<html>`, saves it to `localStorage` (`theme-mode`), and plays an event-horizon wipe through the View Transitions API (light spreads out of the toggle, dark collapses back into it, with a teal to orange photon ring on the edge; styles at the end of `tailwind.css`). An inline head script in `nuxt.config.ts` restores the saved mode before first paint; dark is the default and the OS setting is ignored. Browsers without View Transitions switch instantly. The hero section carries `.space data-mode="dark"` so it stays dark in both modes.
 
 ## 4. Page list (bare bones first)
 
@@ -85,7 +85,7 @@ Fonts are self-hosted with `@nuxt/fonts` (done), replacing the Google Fonts `@im
 
 ## 8. Components
 
-Built so far, in `app/components/`: `HorizonHero`, `HeroName`, `HeroPull`, `PosterRings` and `HeroSettings` (hero), `SiteNav` and `NavTrack` (nav); the footer is in `app/layouts/default.vue`. No Inspira component is in use; add them one at a time as a section needs them (`inspira-ui` skill, whose daisyUI notes are stale: use the Aurora tokens).
+Built so far, in `app/components/`: `HorizonHero`, `HeroName`, `HeroPull`, `PosterRings` and `HeroSettings` (hero), `SiteNav` and `NavTrack` (nav); the footer is in `app/layouts/default.vue`. No Inspira or nxui component is in use; add them one at a time as a section needs them (`inspira-ui` skill, which also covers nxui; its daisyUI notes are stale: use the Aurora tokens).
 Still to write: `TimelineItem` if `/experience` is built. The planned `SectionPanel`, `ProjectRow` and `SiteFooter` were not needed so far: sections and rows are plain markup in `index.vue`.
 
 ## 9. Performance and fallbacks
@@ -97,7 +97,7 @@ Still to write: `TimelineItem` if `/experience` is built. The planned `SectionPa
 
 ## 10. Build order (bare bones, one section at a time, checked in the browser pane each time)
 
-1. Done except the mode switch: `space-theme.css` tokens (applied at `:root`), `tailwind.css` mapping (daisyUI removed), fonts self-hosted via `@nuxt/fonts` (families and weights in `nuxt.config.ts`). Not built: the switch that sets `data-mode` on the root.
+1. Done: `space-theme.css` tokens (applied at `:root`), `tailwind.css` mapping (daisyUI removed), fonts self-hosted via `@nuxt/fonts` (families and weights in `nuxt.config.ts`), and the light/dark switch with its wipe.
 2. Done except page transitions: nav, footer and the shared layout (`error.vue` uses it).
 3. Done except scroll fall-in: black hole and sky per `landing-page.md`, with the settings popover, poster fallback and tilt.
 4. Done (shell): all six home sections with the decided copy and the Find me orbit. Reveals are not built (see `home-page.md`).

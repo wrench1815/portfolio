@@ -67,3 +67,50 @@
   --default-mono-font-family: 'Fira Code', monospace;
   --font-mono: 'Fira Code', monospace;
 }
+
+/* Theme wipe (app/utils/toggle-theme.ts). The script animates the clip-path and the ring radius. */
+@property --theme-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+/* Growing to light: hold the new page at a zero-size circle from its first frame, so it cannot flash
+   over the old page before the clip-path animation starts. */
+html[data-theme-wipe='grow']::view-transition-new(root) {
+  clip-path: circle(0px at var(--theme-x) var(--theme-y));
+}
+/* Collapsing to dark: the old (light) page shrinks on top of the new one. */
+html[data-theme-wipe='collapse']::view-transition-old(root) {
+  z-index: 2;
+}
+.theme-ring {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  view-transition-name: theme-ring;
+  --theme-r: 0px;
+  /* Photon ring: a bright thin edge with a soft inner glow, teal into orange. */
+  background: radial-gradient(
+    circle at var(--theme-x) var(--theme-y),
+    transparent calc(var(--theme-r) - 90px),
+    color-mix(in srgb, var(--sp-main) 30%, transparent) calc(var(--theme-r) - 14px),
+    color-mix(in srgb, var(--sp-accent) 90%, white) calc(var(--theme-r) - 2px),
+    color-mix(in srgb, var(--sp-tertiary) 45%, transparent) calc(var(--theme-r) + 3px),
+    transparent calc(var(--theme-r) + 12px)
+  );
+}
+::view-transition-group(theme-ring) {
+  animation: none;
+}
+::view-transition-old(theme-ring) {
+  display: none;
+}
+::view-transition-new(theme-ring) {
+  animation: none;
+}

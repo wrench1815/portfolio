@@ -24,6 +24,7 @@
 
   background: var(--sp-bg);
   color: var(--sp-text);
+  color-scheme: dark;
 }
 :root[data-mode='light'],
 .space[data-mode='light'] {
@@ -35,4 +36,5 @@
   --sp-muted: #1f4d46;
   --sp-disabled: #80a8a2;
   --sp-link: #00806f;
+  color-scheme: light;
 }

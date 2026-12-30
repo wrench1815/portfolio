@@ -134,7 +134,8 @@ const links = [
     <HeroPull :enabled="settings.pull" />
     <main>
       <!-- 1. Horizon -->
-      <section id="horizon" class="relative flex min-h-svh items-end overflow-hidden px-[6vw] pb-[12svh] pt-32">
+      <!-- The hero stays a dark window into space in both modes: .space + data-mode="dark" re-declares the dark tokens here. -->
+      <section id="horizon" class="space relative flex min-h-svh items-end overflow-hidden !bg-transparent px-[6vw] pb-[12svh] pt-32" data-mode="dark">
         <!--
           Mount point for the ogl canvas (landing-page.md). The CSS gradient is the still frame for
           load time and when WebGL2 is missing or the context is lost.
