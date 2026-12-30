@@ -10,21 +10,28 @@ export function useActiveSection(ids: string[]) {
   function build() {
     triggers.forEach((t) => t.kill())
     activeId.value = ''
+    // Ranges are back to back, so two toggle in the same update: the lowest active section wins, in any order.
+    const pick = () => {
+      const t = [...triggers].reverse().find((s) => s.isActive)
+      if (t) activeId.value = (t.trigger as HTMLElement).id
+    }
     triggers = ids.flatMap((id, i) => {
       const el = document.getElementById(id)
       if (!el) return []
-      // The last section can never reach mid-screen (the page ends first), so it triggers earlier.
+      // A section starts at mid-screen, but the last one may never get there (the page ends first), so its
+      // start is clamped to the max scroll. An early fixed start would overlap the section before it.
       const t = ScrollTrigger.create({
         trigger: el,
-        start: i === ids.length - 1 ? 'top 75%' : 'top 50%',
+        start:
+          i === ids.length - 1
+            ? () => Math.min(el.getBoundingClientRect().top + window.scrollY - innerHeight / 2, ScrollTrigger.maxScroll(window) - 2)
+            : 'top 50%',
         end: 'bottom 50%',
-        onToggle: (self) => {
-          if (self.isActive) activeId.value = id
-        },
+        onToggle: pick,
       })
-      if (t.isActive) activeId.value = id
       return t
     })
+    pick()
   }
 
   const nuxtApp = useNuxtApp()
