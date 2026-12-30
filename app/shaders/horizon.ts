@@ -30,7 +30,7 @@ vec3 ramp(float x) {
 `
 
 // The hero's sky (hash-grid stars and fbm nebula, in direction space). Needs `common`, `uOct` and `uTime`
-// declared first. Also used by the page backdrop (skyBakeFragment); NEB_GAIN scales the nebula there.
+// declared first. Also used by the page backdrop (skyLiveFragment).
 const skyLib = /* glsl */ `
 #ifndef NEB_GAIN
 #define NEB_GAIN 1.0
@@ -508,26 +508,27 @@ void main() {
 }
 `
 
-// The page backdrop below the hero: the same sky, rendered once into a wide panorama (SpaceBackdrop.vue),
-// which is then panned with CSS. Planar view with the hero's scale (about one screen height per unit of tan(angle)), so stars have the hero's pixel size.
-// Tone mapped and encoded here since this goes straight to a 2D canvas.
-export const skyBakeFragment = /* glsl */ `#version 300 es
-#define NEB_GAIN 1.1
+// The page backdrop below the hero: the hero's own sky (same camera, same stars with twinkle, same nebula),
+// drawn live on a fixed canvas (SpaceBackdrop.vue). No black hole, so no lensing: the ray goes straight into
+// sky(). uScale is px per unit of tan(angle), as in the hero. Tone mapped here since it goes to the screen.
+export const skyLiveFragment = /* glsl */ `#version 300 es
 #define SKY_INTRO 1.0
 precision highp float;
 precision highp int;
 uniform vec2 uRes;
-uniform float uUnit; // px per unit of tan(angle), as uScale in the hero
+uniform float uScale;
 uniform float uTime;
 uniform int uOct;
-uniform vec2 uCam; // unused, declared for camera() in the common block
+uniform vec2 uCam; // yaw, pitch (rad), as the hero
 out vec4 outColor;
 ${common}
 ${skyLib}
 void main() {
-  vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / uUnit;
-  vec3 col = sky(normalize(vec3(p, -1.0)));
-  col = 1.0 - exp(-col * 1.1);
+  vec2 t = (gl_FragCoord.xy - 0.5 * uRes) / uScale;
+  vec3 ro, fw, rt, up;
+  camera(ro, fw, rt, up);
+  vec3 col = sky(normalize(fw + t.x * rt + t.y * up));
+  col = 1.0 - exp(-col);
   outColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);
 }
 `

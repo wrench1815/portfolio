@@ -1,70 +1,93 @@
 <script setup lang="ts">
+import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
-// The page behind the sections below the hero (shader mode, dark mode): the hero's own sky (same star
-// and nebula functions, `skyBakeFragment`) rendered ONCE into a wide panorama on a 2D canvas, then moved
-// with the compositor only: a slow left-right drift (CSS animation, like the hero's yaw sway) and a
-// vertical parallax from the scroll. The WebGL context that bakes it is released straight away, so
-// nothing runs per frame and the sky is exactly the hero's, plus a stronger nebula.
-const PAN = 1.7 // panorama width in screens
-const DROP = 520 // extra height for the scroll parallax, px
-const FACTOR = 0.12 // how much of the scroll the sky follows
+// The page behind the sections below the hero (shader mode, dark mode): the hero's own sky, drawn live
+// with the hero's camera sway and star twinkle, so it reads as the same space. It draws on a ticker
+// callback only while it is on screen (from About entering the viewport on), at 30 fps and a reduced
+// resolution; the WebGL context lives as long as the backdrop does. The sky also tilts a little with the
+// scroll for depth.
+const FPS = 30
+const DPR = 1
+const OCT = 3
+const SCROLL_TILT = 0.12 // fraction of the scroll the sky follows
 
-const outer = ref<HTMLElement>()
-const sky = ref<HTMLCanvasElement>()
-const ready = ref(false)
+const el = ref<HTMLCanvasElement>()
+const on = ref(false)
 let st: ScrollTrigger | undefined
+let stop = () => {}
 let dead = false
 
 onMounted(async () => {
-  const dst = sky.value
-  if (!dst) return
-  const w = Math.round(innerWidth * PAN)
-  const h = innerHeight + DROP
-  const [{ Renderer, Program, Mesh, Triangle }, { quadVertex, skyBakeFragment }] = await Promise.all([
+  const canvas = el.value
+  if (!canvas) return
+  const [{ Renderer, Program, Mesh, Triangle }, { quadVertex, skyLiveFragment }] = await Promise.all([
     import('ogl'),
     import('~/shaders/horizon'),
   ])
   if (dead) return
-  const src = document.createElement('canvas')
-  const renderer = new Renderer({ canvas: src, webgl: 2, alpha: false, antialias: false, depth: false, dpr: 1 })
+  const renderer = new Renderer({ canvas, webgl: 2, alpha: false, antialias: false, depth: false, dpr: DPR })
   if (!renderer.isWebgl2) return
   const gl = renderer.gl
-  renderer.setSize(w, h)
-  const program = new Program(gl, {
-    vertex: quadVertex,
-    fragment: skyBakeFragment,
-    uniforms: { uRes: { value: [w, h] }, uUnit: { value: innerHeight * 0.98 }, uTime: { value: 40 }, uOct: { value: 4 }, uCam: { value: [0, 0] } },
-    depthTest: false,
-    depthWrite: false,
+  const u = {
+    uRes: { value: [1, 1] },
+    uScale: { value: 1 },
+    uTime: { value: 0 },
+    uOct: { value: OCT },
+    uCam: { value: [0, 0.16] },
+  }
+  const mesh = new Mesh(gl, {
+    geometry: new Triangle(gl),
+    program: new Program(gl, { vertex: quadVertex, fragment: skyLiveFragment, uniforms: u, depthTest: false, depthWrite: false }),
+    frustumCulled: false,
   })
-  renderer.render({ scene: new Mesh(gl, { geometry: new Triangle(gl), program, frustumCulled: false }) })
-  dst.width = w
-  dst.height = h
-  dst.getContext('2d')!.drawImage(src, 0, 0)
-  gl.getExtension('WEBGL_lose_context')?.loseContext()
-  ready.value = true
-
+  const fit = () => {
+    renderer.dpr = Math.min(window.devicePixelRatio || 1, DPR)
+    renderer.setSize(innerWidth, innerHeight)
+    canvas.style.width = '100%'
+    canvas.style.height = '100%'
+    u.uRes.value = [gl.drawingBufferWidth, gl.drawingBufferHeight]
+    u.uScale.value = gl.drawingBufferHeight * 0.98
+  }
+  fit()
+  let last = -1
+  const tick = (time: number) => {
+    if (time - last < 1 / FPS - 0.002) return
+    last = time
+    if (document.documentElement.dataset.mode === 'light') return
+    u.uTime.value = time
+    u.uCam.value = [0.15 * Math.sin(time * 0.07), 0.16 + 0.025 * Math.sin(time * 0.11) + (scrollY * SCROLL_TILT) / innerHeight]
+    renderer.render({ scene: mesh })
+  }
   st = ScrollTrigger.create({
-    start: 0,
-    end: 'max',
-    onUpdate: () => {
-      if (outer.value) outer.value.style.transform = `translate3d(0,${-Math.min(scrollY * FACTOR, DROP)}px,0)`
+    trigger: '#about',
+    start: 'top bottom',
+    endTrigger: 'body',
+    end: 'bottom bottom',
+    onToggle: (self) => {
+      on.value = self.isActive
+      if (self.isActive) {
+        last = -1
+        gsap.ticker.add(tick)
+      } else gsap.ticker.remove(tick)
     },
   })
+  window.addEventListener('resize', fit)
+  stop = () => {
+    window.removeEventListener('resize', fit)
+    gsap.ticker.remove(tick)
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+  }
 })
 onBeforeUnmount(() => {
   dead = true
   st?.kill()
+  stop()
 })
 </script>
 
 <template>
-  <div class="space-backdrop" :class="{ 'is-ready': ready }" aria-hidden="true">
-    <div ref="outer" class="space-backdrop-y">
-      <canvas ref="sky" class="space-backdrop-sky" :style="{ width: `${PAN * 100}vw` }" />
-    </div>
-  </div>
+  <canvas ref="el" class="space-backdrop" :class="{ 'is-on': on }" aria-hidden="true" />
 </template>
 
 <style>
@@ -72,33 +95,16 @@ onBeforeUnmount(() => {
   position: fixed;
   inset: 0;
   z-index: -10;
-  overflow: hidden;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 1.4s ease-out;
+  transition: opacity 1.2s ease-out;
 }
-.space-backdrop.is-ready {
+.space-backdrop.is-on {
   opacity: 1;
 }
 :root[data-mode='light'] .space-backdrop {
   display: none; /* dark mode only for now */
-}
-.space-backdrop-y {
-  will-change: transform;
-}
-.space-backdrop-sky {
-  display: block;
-  height: calc(100vh + 520px);
-  will-change: transform;
-  animation: backdrop-pan 80s ease-in-out infinite alternate;
-}
-/* Left to right and back, the width the panorama has beyond one screen. */
-@keyframes backdrop-pan {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(calc(-100vw * 0.7), 0, 0);
-  }
 }
 </style>

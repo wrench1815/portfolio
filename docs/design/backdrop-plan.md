@@ -1,6 +1,6 @@
 # Backdrop plan: sky below the hero
 
-Status: plan, not built. Replaces the current `SpaceBackdrop.vue` behaviour (see `landing-page.md` section 7 for what is built now). Shader mode and dark mode only, as decided; Off, Still and light mode keep the plain background.
+Status: base built (live hero sky, same sway and twinkle; see `landing-page.md` section 7). Owner decision: keep it the same as the hero and decide extras later, so sections 3 and 4 (CSS twinkle layers, nebula colour gates, cursor lean) are not being built now. Shader mode and dark mode only, as decided; Off, Still and light mode keep the plain background.
 
 ## 1. Goal
 
