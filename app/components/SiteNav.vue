@@ -31,10 +31,11 @@ const activeId = useActiveSection(['horizon', ...items.map((i) => i.id)])
     <NavTrack :items="items" :active-id="activeId" @select="goToSection" />
   </nav>
 
-  <!-- Mobile: wordmark corner (after the hero, whose h1 already shows the name) and bottom bar -->
+  <!-- Mobile: wordmark corner (after the hero, whose h1 already shows the name) and bottom bar. The padding
+       is the tap target (about 48px tall); the negative offsets keep the text where it was. -->
   <a
     href="/#horizon"
-    class="fixed left-[6vw] top-4 z-50 font-display text-sm font-bold tracking-tight transition-opacity duration-300 md:hidden"
+    class="fixed left-[calc(6vw-0.75rem)] top-[0.125rem] z-50 px-3 py-3.5 font-display text-sm font-bold tracking-tight transition-opacity duration-300 md:hidden"
     @click.prevent="goToSection('horizon')"
     :class="activeId === 'horizon' ? 'pointer-events-none opacity-0' : 'opacity-100'"
   >
