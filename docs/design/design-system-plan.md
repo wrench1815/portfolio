@@ -34,13 +34,13 @@ Accessibility is explicitly out of scope per the owner. Reduced motion is not ha
 | `app/error.vue` | Rewritten as a basic status code, message and home button. Unstyled. |
 | `app/assets/css/space-theme.css` (Aurora tokens), `tailwind.css` (rewritten: fonts, Inspira token mapping, no daisyUI) | New base. |
 
-Removed (done): old UI components and pages (also preserved on `checkpoint/old-ui`), nord/daisyUI themes and the `daisyui` and `typed.js` packages, `app/composables/`, `app/layouts/`, all of `app/utils/`, `app/components/` (including the copied Inspira components), `types/`, `server/plugins/extend-html.ts`, `app/assets/image/`, all demo pages, the custom cursor and page decrypt.
+Removed (done): old UI components and pages (also preserved on `checkpoint/old-ui`), nord/daisyUI themes and the `daisyui` and `typed.js` packages, all of `app/utils/` and the copied Inspira components (the old `app/composables/`, `app/layouts/` and `app/components/` were removed too; the new nav, layout and `useActiveSection` composable live there now), `types/`, `server/plugins/extend-html.ts`, `app/assets/image/`, all demo pages, the custom cursor and page decrypt.
 
 Rule: this is a complete rewrite. Nothing from the old site is reused or restored. The `content/` folder (blog, project, experience) is kept only as an inert old backup: do not base any decision on its structure, schemas, counts or URLs. `content.config.ts` was removed with the old schemas; write new collections only when the new site needs them. The code highlight theme in `nuxt.config.ts` is still `nord`; revisit when content rendering is built.
 
 ## 3. Decision: daisyUI is dropped
 
-Decided and done. Aurora tokens are plain CSS variables mapped onto the shadcn-style names Inspira reads (`background`, `foreground`, `card`, `muted`, `border`, `primary`, `accent`) in `tailwind.css`. The `dark:` variant is tied to `data-mode="dark"`. Remaining work: tokens in `space-theme.css` are scoped to a `.space` class, so move them to the root; add a mode switch that sets `data-mode` on the root.
+Decided and done. Aurora tokens are plain CSS variables mapped onto the shadcn-style names Inspira reads (`background`, `foreground`, `card`, `muted`, `border`, `primary`, `accent`) in `tailwind.css`. The `dark:` variant is tied to `data-mode="dark"`. Tokens in `space-theme.css` now apply at `:root` (and `.space`); the light override is `:root[data-mode='light']`. Remaining work: the mode switch that sets `data-mode` on the root.
 
 ## 4. Page list (bare bones first)
 
@@ -85,8 +85,8 @@ Fonts are self-hosted with `@nuxt/fonts` (done), replacing the Google Fonts `@im
 
 ## 8. Components
 
-`app/components/` is empty. Add Inspira components one at a time as a section needs them (`inspira-ui` skill); none are pre-copied.
-New, written for this site: `HorizonHero` (shader plus overlay), `SectionPanel`, `ProjectRow`, `TimelineItem`, `SiteNav`, `SiteFooter`.
+Built so far: `HorizonHero` and `HeroName` (hero), `SiteNav` and `NavTrack` in `app/components/`, the footer in `app/layouts/default.vue`. No Inspira component is in use; add them one at a time as a section needs them (`inspira-ui` skill, whose daisyUI notes are stale: use the Aurora tokens).
+Still to write: `TimelineItem` if `/experience` is built. The planned `SectionPanel`, `ProjectRow` and `SiteFooter` were not needed so far: sections and rows are plain markup in `index.vue`.
 
 ## 9. Performance and fallbacks
 
@@ -98,8 +98,8 @@ New, written for this site: `HorizonHero` (shader plus overlay), `SectionPanel`,
 ## 10. Build order (bare bones, one section at a time, checked in the browser pane each time)
 
 1. Tokens: `space-theme.css`, `tailwind.css` mapping (daisyUI removed), fonts, dark/light mode switch. Done except: root-level tokens, mode switch. Fonts are self-hosted via `@nuxt/fonts` (families and weights in `nuxt.config.ts`).
-2. Layout shell: nav, footer, page transitions.
-3. Hero: black hole and sky per `landing-page.md`.
+2. Layout shell: nav, footer, page transitions. Nav and footer done; page transitions not.
+3. Hero: black hole and sky per `landing-page.md`. Done (scroll fall-in not built).
 4. Home sections: about teaser, selected work (text-only), contact.
 5. `/about`, `/experience`, `/project`.
 6. Quality pass: performance tiers, fallbacks, SEO meta, `pnpm build`.

@@ -1,6 +1,6 @@
 # Navigation plan
 
-Status: plan only, nothing built. Replaces the inline `<header>` in `app/pages/index.vue` (a full-width bar with five text links; hidden name on mobile). Section list and anchors come from `home-page.md`. No Blog link until the blog exists.
+Status: built (commit `1095a8e`). Section list and anchors come from `home-page.md`. No Blog link until the blog exists. This file keeps the original reasoning; section 8 records what was built and where it differs from the plan.
 
 ## 1. Problems with the current nav (observed)
 
@@ -69,8 +69,22 @@ One data list, two presentations, one scroll-spy. Both navs are fixed, float ove
 4. Check at 375px, 768px and 1280px (no overlap with the hero text, no clipping, bar not covering the last section).
 5. `pnpm build`, then `audit-ai-design-slop` on the nav.
 
-## 7. Open decisions for the owner
+## 7. Decisions (resolved)
 
-- Desktop: text pill with sliding highlight (recommended) or the icon dock with magnification?
-- Mobile: bottom bar (recommended) or top bar with a menu button?
-- Should the wordmark stay on mobile at all?
+- Desktop: text pill with a sliding highlight. No dock magnification.
+- Mobile: bottom bar, no hamburger.
+- Wordmark on mobile: kept, but see section 8.
+- Future pages: the nav stays one list. A Blog item (a route, `/blog`) will replace Writing, and the Writing section becomes a teaser linking to it. Section items use `/#id` and are highlighted by scroll position, page items use their route and are highlighted by URL. Detail pages are reached from lists, not from the nav.
+
+## 8. As built
+
+Files: `app/components/SiteNav.vue` (both variants), `app/components/NavTrack.vue` (link row with the sliding highlight), `app/composables/useActiveSection.ts` (scroll-spy), `app/layouts/default.vue` (nav and footer, so `app/error.vue` shares them; `error.vue` wraps itself in `<NuxtLayout>`).
+
+Differences from the plan:
+
+- No Inspira component. The highlight is a CSS-transitioned element positioned from measured item offsets; no new dependency.
+- Mobile wordmark shows only after the hero, not on it, because the hero heading already carries the name. The mobile bar is compact and centred, not full width.
+- Links are `/#id` and handled in `SiteNav.vue`: on `/`, `$lenis.scrollTo`; on any other page, `navigateTo({ path: '/', hash })` and Nuxt's router jumps to the section. A custom scroll after `page:finish` was tried and the router overrode it.
+- Scroll-spy uses ScrollTrigger and is rebuilt on every `page:finish`; ids missing from a page are skipped, so other pages have no active item. The last section triggers at `top 75%`, since it can never reach mid-screen before the page ends.
+- The desktop wordmark cannot wrap (it broke onto two lines at 768px).
+- Orange is not used in the nav.

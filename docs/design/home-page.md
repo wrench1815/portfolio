@@ -1,6 +1,6 @@
 # Home page plan
 
-Status: plan only, nothing built. The hero is specified separately in `landing-page.md`; this file covers the whole page around it. Direction and tokens come from `design-system-plan.md` and `palette.md`.
+Status: shell built (commit `1095a8e`): all six sections, nav, footer, copy as decided. Hero built (commits `312058c`, `802b008`, `a638d76`). Not built yet: scroll fall-in and section reveals, Open Graph image. The hero is specified separately in `landing-page.md`; this file covers the whole page around it. Direction and tokens come from `design-system-plan.md` and `palette.md`.
 
 Skills applied: `build-awwwards-quality-sites` (direction, motion, assets), `no-ai-design-slop` (section and content gates), `cinematic-gsap-lenis-motion-system` (scroll choreography), `inspira-ui` (only where a section needs an effect). Run `audit-ai-design-slop` on the finished page.
 
@@ -31,7 +31,7 @@ A personal site about Hardeep. No hiring or sales goal. It introduces who he is,
 | 5 | Writing | Reserved space for the blog | Placeholder until the blog exists, then latest 3 posts |
 | 6 | Find me | GitHub, email, any social he actually uses | Owner supplies links |
 
-Nav: minimal, fixed, anchors to sections plus a Blog link once it exists. Footer: one line, year and name.
+Nav: minimal, fixed, anchors to sections plus a Blog link once it exists (floating pill on desktop, bottom bar on mobile; see `navigation.md`). Footer: one line, year and name, in `app/layouts/default.vue`.
 
 ## 4. Section notes
 
@@ -40,7 +40,7 @@ Nav: minimal, fixed, anchors to sections plus a Blog link once it exists. Footer
 3. **Things I've built.** A list, not a card grid. Each row: title, one-line description, stack as plain text, link. Rows differ in content, not in template styling. Hover state on each row. No invented metrics, usage numbers or logos.
 4. **Now.** Small, quiet, with a last-updated date. This is a text block, not a widget.
 5. **Writing.** Until posts exist, one line saying posts are coming. Do not fake post titles. Layout reserves the slot so adding posts does not move other sections.
-6. **Find me.** Plain links with icons. No contact form.
+6. **Find me.** Four icons orbit a centre avatar (the same image as About, see Avatar), as morphing blobs. Each has a curved light streak that runs from the icon to the centre; there is no base line. Hovering an icon pauses the ring, shows its name, and draws its line in full while the other streaks fade out. No contact form. Touch has no hover, so names appear only on hover; icons carry `aria-label`s. The effect is plain CSS and SVG (`animate-orbit`, `animate-beam`, `animate-blob` in `tailwind.css`), no Inspira component: Inspira's AnimatedBeam measures its path once and cannot follow moving icons.
 
 ## 5. Motion per section
 
@@ -117,8 +117,8 @@ Owner's own AI-generated image, saved as `public/avatar.webp` (1664x2432, WebP q
 ## 9. Build order
 
 1. Finish the base: self-hosted fonts and the light/dark decision (`design-system-plan.md`, build order).
-2. Page shell: `app/pages/index.vue` with the six sections as static content and the nav.
-3. Hero shader and intro (`landing-page.md`).
+2. Page shell: `app/pages/index.vue` with the six sections as static content and the nav. Done.
+3. Hero shader and intro (`landing-page.md`). Done.
 4. Scroll fall-in and section reveals.
-5. Page title, description and Open Graph tags via the SEO stack.
+5. Page title, description and Open Graph tags via the SEO stack. Title and description are set; Open Graph image is not.
 6. `pnpm build`, then check desktop and mobile widths for clipping and overflow, then run `audit-ai-design-slop`.
