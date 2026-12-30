@@ -4,13 +4,15 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 // Fall-in: the hero pins for one extra viewport of scroll while the camera dives at the hole (the
 // shader reads heroFall.p), the hero text blurs away and the whole hero fades out at the end, so
 // About arrives on the plain page background. One scrubbed trigger on Lenis' scroll events, no
-// ticker callback of its own. Built only while `active` (a live shader); torn down otherwise, which
-// also unpins the hero.
+// ticker callback of its own. Built only while `active`; torn down otherwise, which also unpins the
+// hero. With `poster` (the CSS poster is what is showing: quality Off, or the shader gave up) the same
+// dive is done with a CSS scale on the scene instead of the shader.
 export function useHeroFall(
   section: Ref<HTMLElement | undefined>,
   text: Ref<HTMLElement | undefined>,
   scene: Ref<HTMLElement | undefined>,
   active: Ref<boolean>,
+  poster: Ref<boolean>,
 ) {
   let ctx: gsap.Context | undefined
 
@@ -46,11 +48,21 @@ export function useHeroFall(
       })
       // Text leaves first, then the scene fades out over the last quarter.
       tl.to(text.value!, { y: '-14svh', scale: 0.92, opacity: 0, filter: 'blur(14px)', duration: 0.35 }, 0)
+      if (poster.value) {
+        // Scale about the hole, and slide the hole to the middle of the screen as it grows.
+        const hole = () => {
+          const r = scene.value!.getBoundingClientRect()
+          const cs = getComputedStyle(scene.value!)
+          return [(parseFloat(cs.getPropertyValue('--hole-x')) / 100) * r.width, (parseFloat(cs.getPropertyValue('--hole-y')) / 100) * r.height]
+        }
+        gsap.set(scene.value!, { transformOrigin: () => hole().map((v) => `${v}px`).join(' ') })
+        tl.to(scene.value!, { scale: 4.2, x: () => innerWidth / 2 - hole()[0], y: () => innerHeight / 2 - hole()[1], ease: 'power2.in', duration: 1 }, 0)
+      }
       tl.to(scene.value!, { opacity: 0, duration: 0.25 }, 0.75)
     })
     ScrollTrigger.refresh()
   }
 
-  onMounted(() => watch(active, build, { immediate: true, flush: 'post' }))
+  onMounted(() => watch([active, poster], build, { immediate: true, flush: 'post' }))
   onBeforeUnmount(teardown)
 }

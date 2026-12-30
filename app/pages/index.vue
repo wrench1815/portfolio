@@ -93,11 +93,15 @@ onMounted(() => {
     onBeforeUnmount(stopHeroTilt)
   }
 })
-// Scroll fall-in: only with a live, animating shader (not Still, Off or the poster).
+// Scroll fall-in: with a live, animating shader, or on the CSS poster (Off). Not for Still.
 const sectionEl = ref<HTMLElement>()
 const textEl = ref<HTMLElement>()
-const fallActive = computed(() => shaderLive.value && quality.value !== 'still' && quality.value !== 'off')
-useHeroFall(sectionEl, textEl, posterEl, fallActive)
+// The poster (Off, or Auto gave up on the shader) dives with a CSS scale instead.
+const posterDive = computed(() => quality.value === 'off' || autoOff.value)
+const fallActive = computed(
+  () => posterDive.value || (shaderLive.value && quality.value !== 'still' && quality.value !== 'off'),
+)
+useHeroFall(sectionEl, textEl, posterEl, fallActive, posterDive)
 // Lenis' default anchor jump is too abrupt across the whole fall-in: take the long way down.
 const { $lenis } = useNuxtApp()
 const fallIn = () => $lenis.scrollTo('#about', { duration: 2.8, easing: (t: number) => 1 - Math.pow(1 - t, 3) })
