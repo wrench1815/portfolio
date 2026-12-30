@@ -48,7 +48,7 @@ Three ways to animate the switch, chosen in the hero settings panel ("Theme anim
 - **Ring wipe** (`app/utils/toggle-theme-classic.ts`, styles under the "CLASSIC" comment in `tailwind.css`): the older View Transitions wipe with a squiggly glowing edge. Browsers without View Transitions switch instantly.
 - **Instant**: no animation.
 
-Touch devices (`isTouch()`, `(pointer: coarse)`) always switch instantly because the animations lag there; the settings accordion is hidden on them. The animated paths share a slow-device bail-out: after 3 skipped frames the median of the next 7 is taken, and above 40 ms it cuts to the final state and stores `theme-wipe-slow` in `localStorage`, so every later toggle on that browser is instant. Picking Jump or Ring wipe in the settings clears that flag to retry. Rejected on the way (do not retry): a CSS accretion ring (flashed), an `ogl` black-hole cover (looked bad), view-transition page suck-ins, and a `backdrop-filter: url()` live-page bend (Chromium ignores SVG filters on view-transition layers; the live version bands at 8 bits).
+Touch devices (`isTouch()`, `(pointer: coarse)`) start on Instant when no choice is saved, because the animations can lag there, but the settings accordion is shown and they can opt in. The animated paths share a slow-device bail-out: after 3 skipped frames the median of the next 7 is taken, and above 40 ms it cuts to the final state and stores `theme-wipe-slow` in `localStorage`, so every later toggle on that browser is instant. Picking Jump or Ring wipe in the settings clears that flag to retry. Rejected on the way (do not retry): a CSS accretion ring (flashed), an `ogl` black-hole cover (looked bad), view-transition page suck-ins, and a `backdrop-filter: url()` live-page bend (Chromium ignores SVG filters on view-transition layers; the live version bands at 8 bits).
 
 ## 4. Page list (bare bones first)
 
@@ -103,7 +103,7 @@ Still to write: `TimelineItem` if `/experience` is built. The planned `SectionPa
 - Done: quality tiers (Low, Medium, High) with an Auto frame-time probe that only steps down, plus Still and Off, chosen in the hero settings popover.
 - Done: static fallback (CSS and inline SVG poster, no raster) for no WebGL, context loss or very weak GPUs; it is also the Off setting.
 - Done: rendering pauses when the tab is hidden or the hero is off-screen.
-- Done: the theme switch skips its animation on touch and on machines that proved slow (section 3).
+- Done: the theme switch defaults to Instant on touch and skips its animation on machines that proved slow (section 3).
 - Done: the loader waits for fonts, `window.load`, the saved hero settings and the hero's first frame (see `home-page.md`).
 - Not needed so far: lazy-hydrating below-the-fold Inspira components (none are used).
 

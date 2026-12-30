@@ -31,9 +31,16 @@ const assetsReady = computed(
 const autoOff = ref(false)
 // True once the shader canvas fully covers the poster: the poster then stops animating and updating.
 const shaderLive = ref(false)
-watch(quality, () => {
+// HorizonHero switches between Low, Medium, High and Auto in place. It remounts (new key) only for Still,
+// or when it was started on Low (a 256 particle grid) and the new tier needs the 512 one. Anything that
+// remounts, and Off, brings the poster back until the shader is live again.
+const heroKey = ref(0)
+const smallGrid = ref(false)
+watch(quality, (q, old) => {
   autoOff.value = false
-  shaderLive.value = false
+  const remount = q === 'still' || old === 'still' || (smallGrid.value && q !== 'low')
+  if (remount) heroKey.value++
+  if (remount || q === 'off') shaderLive.value = false
 })
 
 // Parallax for the CSS poster, like the shader's camera orbit: the mouse on desktop, the gyroscope
@@ -161,10 +168,11 @@ const links = [
           <PosterRings />
           <HorizonHero
             v-if="ready && quality !== 'off' && !autoOff"
-            :key="quality"
+            :key="heroKey"
             :quality="quality === 'still' ? 'auto' : quality"
             :still="quality === 'still'"
             :hold="!entered"
+            @vue:mounted="smallGrid = quality === 'low'"
             @ready="heroReady = true"
             @off="((autoOff = true), (shaderLive = false))"
             @live="shaderLive = $event"
@@ -334,8 +342,8 @@ const links = [
                     >
                       <component :is="link.icon" class="size-6" />
                     </a>
-                    <!-- Upright label under its icon, shown on hover. -->
-                    <span class="pointer-events-none absolute left-1/2 top-full mt-3 -translate-x-1/2 whitespace-nowrap rounded-full border border-border bg-card px-3 py-1 text-xs text-[var(--sp-accent)] opacity-0 transition-opacity duration-200 group-hover/item:opacity-100">
+                    <!-- Upright label under its icon: on hover, and always on phones (no hover there). -->
+                    <span class="pointer-events-none absolute left-1/2 top-full mt-2 -translate-x-1/2 whitespace-nowrap rounded-full border border-border bg-card px-3 py-1 text-xs text-[var(--sp-accent)] opacity-0 transition-opacity duration-200 group-hover/item:opacity-100 max-md:opacity-100 md:mt-3">
                       {{ link.label }}
                     </span>
                     </div>
@@ -380,67 +388,6 @@ const links = [
     radial-gradient(ellipse 24% 9% at 76% 30%, rgb(242 139 0 / 0.1), transparent 70%),
     radial-gradient(ellipse 26% 10% at 92% 16%, rgb(0 194 168 / 0.18), transparent 70%),
     var(--sp-bg);
-}
-.poster-stars {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-/* Layers that move with the mouse bleed past the edges so translation never shows a seam. */
-.poster-stars {
-  inset: -30px;
-}
-.poster-stars-far {
-  background:
-    radial-gradient(1.5px 1.5px at 165px 77px, rgb(255 190 240 / 0.27), transparent),
-    radial-gradient(1px 1px at 48px 187px, rgb(255 214 160 / 0.33), transparent),
-    radial-gradient(1.5px 1.5px at 44px 222px, rgb(255 255 255 / 0.33), transparent),
-    radial-gradient(1px 1px at 217px 30px, rgb(255 255 255 / 0.47), transparent),
-    radial-gradient(1.5px 1.5px at 31px 295px, rgb(255 255 255 / 0.59), transparent),
-    radial-gradient(1px 1px at 23px 285px, rgb(255 255 255 / 0.4), transparent),
-    radial-gradient(1px 1px at 60px 292px, rgb(255 214 160 / 0.54), transparent),
-    radial-gradient(1px 1px at 92px 52px, rgb(255 255 255 / 0.28), transparent),
-    radial-gradient(1px 1px at 32px 288px, rgb(255 214 160 / 0.32), transparent),
-    radial-gradient(1.5px 1.5px at 218px 160px, rgb(255 214 160 / 0.57), transparent),
-    radial-gradient(1px 1px at 185px 153px, rgb(255 255 255 / 0.49), transparent),
-    radial-gradient(1px 1px at 124px 41px, rgb(255 214 160 / 0.42), transparent),
-    radial-gradient(1px 1px at 175px 229px, rgb(255 214 160 / 0.59), transparent),
-    radial-gradient(1.5px 1.5px at 60px 262px, rgb(255 255 255 / 0.51), transparent),
-    radial-gradient(1.5px 1.5px at 77px 250px, rgb(255 255 255 / 0.59), transparent),
-    radial-gradient(1px 1px at 39px 285px, rgb(255 255 255 / 0.49), transparent),
-    radial-gradient(1.5px 1.5px at 254px 296px, rgb(255 255 255 / 0.54), transparent),
-    radial-gradient(1px 1px at 138px 242px, rgb(255 255 255 / 0.51), transparent),
-    radial-gradient(1.5px 1.5px at 158px 295px, rgb(255 255 255 / 0.5), transparent),
-    radial-gradient(1.5px 1.5px at 177px 11px, rgb(255 255 255 / 0.31), transparent),
-    radial-gradient(1px 1px at 59px 252px, rgb(255 255 255 / 0.52), transparent),
-    radial-gradient(1.5px 1.5px at 66px 126px, rgb(190 255 245 / 0.57), transparent),
-    radial-gradient(1px 1px at 254px 41px, rgb(190 255 245 / 0.39), transparent),
-    radial-gradient(1.5px 1.5px at 142px 70px, rgb(255 214 160 / 0.35), transparent),
-    radial-gradient(1.5px 1.5px at 212px 183px, rgb(255 255 255 / 0.3), transparent),
-    radial-gradient(1px 1px at 90px 77px, rgb(255 190 240 / 0.33), transparent);
-  background-size: 260px 300px;
-  transform: translate(calc(var(--px) * -6px), calc(var(--py) * -6px));
-  will-change: transform;
-}
-.poster-stars-near {
-  background:
-    radial-gradient(2px 2px at 248px 301px, rgb(255 255 255 / 0.63), transparent),
-    radial-gradient(2px 2px at 74px 214px, rgb(255 214 160 / 0.75), transparent),
-    radial-gradient(1.5px 1.5px at 64px 353px, rgb(190 255 245 / 0.9), transparent),
-    radial-gradient(2.5px 2.5px at 399px 348px, rgb(190 255 245 / 0.68), transparent),
-    radial-gradient(2.5px 2.5px at 53px 246px, rgb(255 255 255 / 0.59), transparent),
-    radial-gradient(2px 2px at 106px 225px, rgb(255 255 255 / 0.65), transparent),
-    radial-gradient(1.5px 1.5px at 26px 52px, rgb(255 214 160 / 0.57), transparent),
-    radial-gradient(1.5px 1.5px at 51px 186px, rgb(255 255 255 / 0.89), transparent),
-    radial-gradient(2px 2px at 314px 192px, rgb(255 190 240 / 0.61), transparent),
-    radial-gradient(2px 2px at 177px 308px, rgb(190 255 245 / 0.56), transparent),
-    radial-gradient(2.5px 2.5px at 249px 238px, rgb(190 255 245 / 0.64), transparent),
-    radial-gradient(2px 2px at 73px 52px, rgb(255 190 240 / 0.62), transparent),
-    radial-gradient(1.5px 1.5px at 354px 82px, rgb(255 255 255 / 0.93), transparent),
-    radial-gradient(2px 2px at 270px 185px, rgb(255 190 240 / 0.74), transparent);
-  background-size: 420px 380px;
-  transform: translate(calc(var(--px) * -16px), calc(var(--py) * -14px));
-  will-change: transform;
 }
 /* Once the shader fully covers the poster, drop it from rendering (no animations, no compositing). */
 .poster-hidden > :not(canvas) {

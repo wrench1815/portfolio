@@ -53,6 +53,8 @@ export function useHeroSettings() {
       settings.value.pull = saved.pull === true
       settings.value.tilt = saved.tilt !== false
       if (THEME_ANIMS.some((a) => a.id === saved.themeAnim)) settings.value.themeAnim = saved.themeAnim
+      // Phones and tablets start on Instant (the animations can stutter there) but can opt in.
+      else if (isTouch()) settings.value.themeAnim = 'instant'
     } catch {
       // corrupt value: keep defaults
     }

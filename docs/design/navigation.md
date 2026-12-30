@@ -41,7 +41,7 @@ One data list, two presentations, one scroll-spy. Both navs are fixed, float ove
 - A fixed bottom pill, inset from the screen edges and the safe area, with five icon + short-label slots. Same sliding highlight under the active item.
 - No hamburger. Five items fit; a menu would hide the whole site map behind a tap for no gain.
 - No dock magnification on touch (no hover). Reuse `Dock`'s layout classes only if useful; otherwise plain markup.
-- Top: a small wordmark in the corner only (no bar), so the hero stays clean. It fades out after the hero.
+- Top: a small wordmark pill in the corner only (no bar), level with the controls hub button and using the same blurred, bordered look, so it stays readable over content. It is hidden on the hero and fades in after it.
 - Icons from `@remixicon/vue`: About `RiUserLine`, Built `RiCodeBoxLine`, Now `RiTimeLine`, Writing `RiQuillPenLine`, Find me `RiLinksLine` (confirm each exists before use).
 - Add bottom padding to the footer so the bar never covers it.
 

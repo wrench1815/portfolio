@@ -4,7 +4,7 @@
 // and thin to dots, revealing the new theme. The tunnel is one `ogl` fragment shader (shaders/warp-jump.ts)
 // on a transparent canvas over the page; this file builds it once (warmThemeWipe, called on idle by
 // ThemeToggle), drives its uniforms from a timeline and flips the mode under the flash.
-// Until the canvas is ready, on touch devices, without WebGL2 and on machines that proved too slow, the
+// Until the canvas is ready, without WebGL2 and on machines that proved too slow, the
 // mode just switches.
 // The earlier squiggly-edge version is kept, unused, in toggle-theme-classic.ts.
 import type { Mesh, Renderer } from 'ogl'
@@ -55,7 +55,7 @@ const smooth = (a: number, b: number, v: number) => {
 
 // Builds the overlay canvas and compiles the shader ahead of the first toggle, so it never hitches.
 export async function warmThemeWipe() {
-  if (gfx || warming || isTouch() || wasSlow()) return
+  if (gfx || warming || wasSlow()) return
   warming = true
   try {
     const [{ Renderer, Program, Mesh, Triangle }, { quadVertex }, { warpFragment }] = await Promise.all([
@@ -101,8 +101,7 @@ export function toggleTheme(origin?: { x: number; y: number }) {
   }
 
   if (busy) return // a wipe is running; ignore the click
-  // Phones and tablets (touch is the primary input) switch instantly: the wipe stutters there.
-  if (!origin || !gfx || isTouch() || wasSlow()) return apply()
+  if (!origin || !gfx || wasSlow()) return apply()
   busy = true
 
   const { canvas, renderer, mesh, u } = gfx
