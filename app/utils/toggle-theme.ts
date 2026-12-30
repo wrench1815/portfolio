@@ -1,11 +1,19 @@
 // Light/dark switch. The mode lives on <html data-mode>; a head script (nuxt.config.ts) restores the
 // saved choice before first paint. The change is an "event horizon" wipe: light spreads out of the
 // toggle, dark collapses back into it, with a glowing, squiggly edge. Needs the View Transitions API;
-// elsewhere the mode just switches. Wipe styles live in tailwind.css (.theme-ring, ::view-transition-*).
+// elsewhere, on touch devices and on machines that proved too slow for it, the mode just switches.
+// Wipe styles live in tailwind.css (.theme-ring, ::view-transition-*).
 const KEY = 'theme-mode'
+const SLOW_KEY = 'theme-wipe-slow' // set once the wipe stuttered here: every later toggle is instant
 const DURATION = 1000
 const POINTS = 160 // polygon resolution of the edge
 const WAVE = 38 // peak wobble of the edge, px
+// Slow-machine probe: ignore the first frames (building the snapshot always hitches), then take the median
+// of the next ones, so a single hitch cannot trip it. Short enough to finish inside the wipe even at
+// 10 fps. Above SLOW_MS per frame (about 25 fps) the wipe is cut short and never offered again.
+const PROBE_SKIP = 3
+const PROBE_FRAMES = 7
+const SLOW_MS = 40
 
 let busy = false
 
@@ -28,7 +36,15 @@ export function toggleTheme(origin?: { x: number; y: number }) {
   }
 
   if (busy) return // a wipe is running; ignore the click
-  if (!origin || !document.startViewTransition) return apply()
+  // Phones and tablets (touch is the primary input) switch instantly: the wipe stutters there.
+  const wasSlow = () => {
+    try {
+      return localStorage.getItem(SLOW_KEY) === '1'
+    } catch {
+      return false
+    }
+  }
+  if (!origin || !document.startViewTransition || isTouch() || wasSlow()) return apply()
   busy = true
 
   const { x, y } = origin
@@ -57,6 +73,13 @@ export function toggleTheme(origin?: { x: number; y: number }) {
   })
 
   let raf = 0
+  const dts: number[] = [] // frame times after the warm-up
+  const slow = () => dts.length >= 3 && [...dts].sort((a, b) => a - b)[dts.length >> 1]! > SLOW_MS
+  const remember = () => {
+    try {
+      localStorage.setItem(SLOW_KEY, '1')
+    } catch {}
+  }
   transition.ready.then(() => {
     const from = grow ? 0 : radius
     const to = grow ? radius : 0
@@ -75,8 +98,19 @@ export function toggleTheme(origin?: { x: number; y: number }) {
         fill: 'forwards',
       },
     )
+    let last = 0
+    let n = 0
     const frame = () => {
-      const r = parseFloat(getComputedStyle(ring).getPropertyValue('--theme-r')) || 0
+      const now = performance.now()
+      if (last && ++n > PROBE_SKIP) {
+        dts.push(now - last)
+        if (dts.length === PROBE_FRAMES && slow()) {
+          remember()
+          return transition.skipTransition() // the page is already switched; this drops the animation
+        }
+      }
+      last = now
+      const r =parseFloat(getComputedStyle(ring).getPropertyValue('--theme-r')) || 0
       const t = performance.now() / 1000
       let d = ''
       for (let i = 0; i < POINTS; i++) {
@@ -95,6 +129,7 @@ export function toggleTheme(origin?: { x: number; y: number }) {
 
   transition.finished.finally(() => {
     cancelAnimationFrame(raf)
+    if (slow()) remember() // so slow that the wipe ended before the probe had its full sample
     ring.remove()
     delete root.dataset.themeWipe
     for (const v of ['--theme-x', '--theme-y', '--theme-clip']) root.style.removeProperty(v)

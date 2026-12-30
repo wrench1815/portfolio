@@ -52,7 +52,7 @@ onMounted(() => {
   window.addEventListener('pointermove', move, { passive: true })
   onBeforeUnmount(() => window.removeEventListener('pointermove', move))
   // Phones and tablets only (touch is the primary input); touch-screen laptops keep the mouse.
-  if (matchMedia('(pointer: coarse)').matches) {
+  if (isTouch()) {
     // Own smoothing instead of a tween per frame: no style writes once the value has settled, and
     // none at all while the poster is off-screen or the tab is hidden.
     let cx = 0

@@ -92,7 +92,7 @@ onMounted(() => {
   const pinned = props.quality !== 'auto' || props.still
   let tier = props.quality !== 'auto'
     ? PINNED[props.quality as keyof typeof PINNED]
-    : window.innerWidth < 768 || matchMedia('(pointer: coarse)').matches
+    : window.innerWidth < 768 || isTouch()
       ? 1
       : 0
 

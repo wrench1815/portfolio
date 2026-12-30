@@ -12,7 +12,7 @@ const toggles = [
 const open = ref(false)
 // Tilt only makes sense on a touch device; decided after mount so SSR and hydration agree.
 const touch = ref(false)
-onMounted(() => (touch.value = matchMedia('(pointer: coarse)').matches))
+onMounted(() => (touch.value = isTouch()))
 // "Fixed quality" accordion: starts open when a fixed tier is the saved choice.
 const fixedOpen = ref(false)
 const fixedActive = computed(() => HERO_FIXED.find((q) => q.id === settings.value.quality))
