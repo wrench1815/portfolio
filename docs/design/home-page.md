@@ -92,7 +92,7 @@ Link: `https://wrench1815.itch.io/dead-end-dailies`. Optional image: one screens
 
 > I build things: websites, games, the occasional AI experiment.
 
-Call to action: "Fall in" with a down arrow.
+Call to action: "Fall in" with a down arrow that bobs. It scrolls to About with an eased 2.8 s `lenis.scrollTo`.
 
 **Web projects (draft copy, projects decided)**
 
