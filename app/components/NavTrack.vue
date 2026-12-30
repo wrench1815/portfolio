@@ -42,7 +42,7 @@ watch(() => props.activeId, (id) => place(id, props.items))
     <li v-for="item in items" :key="item.id" :ref="(el) => { if (el) itemEls[items.indexOf(item)] = el as HTMLElement }" class="relative">
       <a
         :href="`/#${item.id}`"
-        @click.prevent="emit('select', item.id)"
+        @click.prevent.stop="emit('select', item.id)"
         class="flex items-center gap-0.5 whitespace-nowrap rounded-full px-3 py-2 transition-colors"
         :class="[
           stacked ? 'flex-col px-3 py-1.5 text-[10px] leading-tight' : 'text-sm',
