@@ -1,14 +1,22 @@
-// Hero settings, saved in localStorage. Quality: 'off' shows the CSS poster only; 'auto' lets the
-// frame-time probe pick (and only step down); the others pin a tier and skip the probe.
-export type HeroQuality = 'off' | 'auto' | 'low' | 'medium' | 'high'
+// Hero settings, saved in localStorage. Quality, lightest first: 'off' is the CSS poster (no WebGL);
+// 'still' renders one shader frame and stops; 'auto' lets the frame-time probe pick (and only step
+// down); low/medium/high pin a tier and skip the probe.
+export type HeroQuality = 'off' | 'still' | 'auto' | 'low' | 'medium' | 'high'
 
-export const HERO_QUALITIES: { id: HeroQuality; label: string; hint: string }[] = [
-  { id: 'off', label: 'Off', hint: 'One still frame, no animation' },
+export const HERO_MODES: { id: HeroQuality; label: string; hint: string }[] = [
+  { id: 'off', label: 'Off', hint: 'Light illustration, no rendering' },
+  { id: 'still', label: 'Still', hint: 'One rendered frame, no animation' },
   { id: 'auto', label: 'Auto', hint: 'Adapts to your device' },
+]
+
+// Shown inside the "Fixed quality" accordion.
+export const HERO_FIXED: { id: HeroQuality; label: string; hint: string }[] = [
   { id: 'low', label: 'Low', hint: 'Fewest particles, no bloom' },
   { id: 'medium', label: 'Medium', hint: 'Half the particles' },
   { id: 'high', label: 'High', hint: 'Full detail' },
 ]
+
+export const HERO_QUALITIES = [...HERO_MODES, ...HERO_FIXED]
 
 interface HeroSettings {
   quality: HeroQuality

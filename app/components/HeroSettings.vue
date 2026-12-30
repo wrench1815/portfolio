@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { RiCheckLine, RiEqualizerLine } from '@remixicon/vue'
+import { RiArrowDownSLine, RiCheckLine, RiEqualizerLine } from '@remixicon/vue'
 import { onClickOutside, useEventListener } from '@vueuse/core'
 
 // Floating settings button, top right. Hero quality and text options.
@@ -10,6 +10,10 @@ const toggles = [
 ] as const
 
 const open = ref(false)
+// "Fixed quality" accordion: starts open when a fixed tier is the saved choice.
+const fixedOpen = ref(false)
+const fixedActive = computed(() => HERO_FIXED.find((q) => q.id === settings.value.quality))
+watch(() => settings.value.quality, (q) => { if (HERO_FIXED.some((f) => f.id === q)) fixedOpen.value = true }, { immediate: true })
 const root = ref<HTMLElement>()
 onClickOutside(root, () => (open.value = false))
 useEventListener('keydown', (e: KeyboardEvent) => {
@@ -44,7 +48,7 @@ useEventListener('keydown', (e: KeyboardEvent) => {
       >
         <p class="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Black hole quality</p>
         <ul role="radiogroup" aria-label="Black hole quality">
-          <li v-for="q in HERO_QUALITIES" :key="q.id">
+          <li v-for="q in HERO_MODES" :key="q.id">
             <button
               type="button"
               role="radio"
@@ -59,6 +63,41 @@ useEventListener('keydown', (e: KeyboardEvent) => {
               </span>
               <RiCheckLine v-if="settings.quality === q.id" class="size-4 shrink-0 text-[var(--sp-main)]" />
             </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              :aria-expanded="fixedOpen"
+              class="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-card"
+              :class="fixedActive ? 'bg-card' : ''"
+              @click="fixedOpen = !fixedOpen"
+            >
+              <span>
+                <span class="block text-sm font-semibold">Fixed quality</span>
+                <span class="block text-xs text-muted-foreground">{{ fixedActive ? fixedActive.label : 'Pick a tier yourself' }}</span>
+              </span>
+              <RiArrowDownSLine class="size-4 shrink-0 text-muted-foreground transition-transform duration-200" :class="fixedOpen ? 'rotate-180' : ''" />
+            </button>
+            <div class="grid transition-[grid-template-rows] duration-200" :class="fixedOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'">
+              <ul class="overflow-hidden pl-3" :inert="!fixedOpen">
+                <li v-for="q in HERO_FIXED" :key="q.id">
+                  <button
+                    type="button"
+                    role="radio"
+                    :aria-checked="settings.quality === q.id"
+                    class="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-card"
+                    :class="settings.quality === q.id ? 'bg-card' : ''"
+                    @click="update({ quality: q.id })"
+                  >
+                    <span>
+                      <span class="block text-sm font-semibold">{{ q.label }}</span>
+                      <span class="block text-xs text-muted-foreground">{{ q.hint }}</span>
+                    </span>
+                    <RiCheckLine v-if="settings.quality === q.id" class="size-4 shrink-0 text-[var(--sp-main)]" />
+                  </button>
+                </li>
+              </ul>
+            </div>
           </li>
         </ul>
 

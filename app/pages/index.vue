@@ -8,9 +8,24 @@ import {
   RiTwitterXFill,
 } from '@remixicon/vue'
 
+import { gsap } from 'gsap'
+
 const { settings, quality, ready } = useHeroSettings()
-// TEMP: preview the CSS poster by hiding the shader. Remove with the button below.
-const tmpPoster = ref(false)
+const posterEl = ref<HTMLElement>()
+
+// Mouse parallax for the CSS poster (mouse only, like the shader's camera orbit). Writes --px/--py in -1..1.
+onMounted(() => {
+  const el = posterEl.value
+  if (!el || !matchMedia('(pointer: fine)').matches) return
+  const qx = gsap.quickTo(el, '--px', { duration: 1.4, ease: 'power3.out' })
+  const qy = gsap.quickTo(el, '--py', { duration: 1.4, ease: 'power3.out' })
+  const move = (e: PointerEvent) => {
+    qx((e.clientX / window.innerWidth - 0.5) * 2)
+    qy((e.clientY / window.innerHeight - 0.5) * 2)
+  }
+  window.addEventListener('pointermove', move, { passive: true })
+  onBeforeUnmount(() => window.removeEventListener('pointermove', move))
+})
 const tagline = 'I build things: websites, games, the occasional AI experiment.'.split(' ')
 
 useSeoMeta({
@@ -65,34 +80,28 @@ const links = [
 <template>
   <div>
     <HeroSettings />
-    <!-- TEMP: remove once the poster is signed off. -->
-    <button
-      type="button"
-      class="fixed bottom-4 left-4 z-50 rounded-full border border-border bg-card/80 px-4 py-2 text-xs text-foreground backdrop-blur"
-      @click="tmpPoster = !tmpPoster"
-    >
-      {{ tmpPoster ? 'Show shader' : 'Show poster' }}
-    </button>
     <HeroPull :enabled="settings.pull" />
     <main>
       <!-- 1. Horizon -->
-      <section id="horizon" class="relative flex min-h-screen items-end overflow-hidden px-[6vw] pb-[12vh] pt-32">
+      <section id="horizon" class="relative flex min-h-svh items-end overflow-hidden px-[6vw] pb-[12svh] pt-32">
         <!--
           Mount point for the ogl canvas (landing-page.md). The CSS gradient is the still frame for
           load time and when WebGL2 is missing or the context is lost.
         -->
         <div
+          ref="posterEl"
           data-hero-canvas
           class="hero-fallback absolute inset-0"
         >
+          <div class="poster-sky" aria-hidden="true" />
           <div class="poster-nebula" aria-hidden="true" />
           <div class="poster-stars poster-stars-far" aria-hidden="true" />
           <div class="poster-stars poster-stars-near" aria-hidden="true" />
-          <div class="poster-arc" aria-hidden="true" />
-          <div class="poster-flare" aria-hidden="true" />
-          <div class="poster-disk" aria-hidden="true" />
-          <div class="poster-grain" aria-hidden="true" />
-          <HorizonHero v-if="ready && !tmpPoster" :key="quality" :quality="quality === 'off' ? 'auto' : quality" :still="quality === 'off'" />
+          <div class="poster-rings poster-rings-a" aria-hidden="true" />
+          <div class="poster-rings poster-rings-b" aria-hidden="true" />
+          <div class="poster-disk" aria-hidden="true"><div class="poster-disk-spin" /></div>
+          <div class="poster-occlude" aria-hidden="true" />
+          <HorizonHero v-if="ready && quality !== 'off'" :key="quality" :quality="quality === 'still' ? 'auto' : quality" :still="quality === 'still'" />
         </div>
         <div
           class="relative max-w-5xl transition-[opacity,filter] duration-700"
@@ -276,42 +285,55 @@ const links = [
 </template>
 
 <style scoped>
-/* Poster shown before the shader is ready and when WebGL2 is missing. Pure CSS, no raster:
-   a nebula, two parallax star layers, a Doppler-biased lensed disk band, a photon ring and a
-   breathing halo. Every layer paints before the canvas, so the shader always covers it. */
+/* The poster is the "Off" setting and the placeholder until the shader is ready (or when WebGL2 is
+   missing). Flat vector black hole in pure CSS, no raster: concentric rings, a tilted disk of ellipse
+   rings, a teal haze and a faint nebula over the shader's own base colour, static stars, and mouse
+   parallax (--px/--py, set in the script). Every layer paints before the canvas, so the shader covers it. */
 /* --hole-x/--hole-y are also read by HorizonHero to place the shader's hole. */
 .hero-fallback {
   --hole-x: 72%;
   --hole-y: 42%;
+  --px: 0;
+  --py: 0;
   background: var(--sp-bg);
 }
 .hero-fallback::before,
+.poster-sky,
 .poster-nebula,
 .poster-stars,
-.poster-arc,
-.poster-flare,
+.poster-rings,
 .poster-disk,
-.poster-grain {
+.poster-disk-spin,
+.poster-occlude {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
+/* Layers that move with the mouse bleed past the edges so translation never shows a seam. */
+.poster-sky,
+.poster-stars {
+  inset: -30px;
+}
+/* Shadow and the solid photon ring. */
 .hero-fallback::before {
   content: '';
-  background:
-    radial-gradient(circle at var(--hole-x) var(--hole-y), transparent 10.9%, rgb(255 236 200 / 0.95) 11.3%, rgb(255 170 70 / 0.6) 11.9%, transparent 13%),
-    radial-gradient(circle at var(--hole-x) var(--hole-y), #000 0 11%, transparent 11.4%),
-    radial-gradient(circle at var(--hole-x) var(--hole-y), color-mix(in srgb, var(--sp-accent) 30%, transparent) 11.4%, color-mix(in srgb, var(--sp-tertiary) 38%, transparent) 16%, color-mix(in srgb, var(--sp-tertiary) 12%, transparent) 28%, transparent 40%),
-    radial-gradient(circle at var(--hole-x) var(--hole-y), color-mix(in srgb, var(--sp-main) 24%, transparent), transparent 58%);
-  animation: poster-breathe 7s ease-in-out infinite;
-  transform-origin: var(--hole-x) var(--hole-y);
+  background: radial-gradient(circle at var(--hole-x) var(--hole-y), #000 0 10.7%, transparent 10.8%, rgb(255 244 224 / 1) 10.8%, rgb(255 244 224 / 1) 11.3%, transparent 11.31%);
 }
+.poster-sky {
+  background:
+    radial-gradient(ellipse 22% 9% at 18% 78%, rgb(0 194 168 / 0.2), transparent 70%),
+    radial-gradient(ellipse 26% 10% at 38% 62%, rgb(242 0 204 / 0.11), transparent 70%),
+    radial-gradient(ellipse 30% 11% at 56% 46%, rgb(0 194 168 / 0.22), transparent 70%),
+    radial-gradient(ellipse 24% 9% at 76% 30%, rgb(242 139 0 / 0.1), transparent 70%),
+    radial-gradient(ellipse 26% 10% at 92% 16%, rgb(0 194 168 / 0.18), transparent 70%);
+  transform: translate(calc(var(--px) * -3px), calc(var(--py) * -3px));
+}
+/* Teal haze around the hole with faint dark ripple bands, like the shader's lensed sky. */
 .poster-nebula {
   background:
-    radial-gradient(ellipse 55% 45% at 12% 18%, color-mix(in srgb, var(--sp-main) 20%, transparent), transparent 70%),
-    radial-gradient(ellipse 45% 40% at 88% 85%, color-mix(in srgb, var(--sp-tertiary) 16%, transparent), transparent 70%),
-    radial-gradient(ellipse 40% 30% at 35% 90%, color-mix(in srgb, var(--sp-accent) 9%, transparent), transparent 70%);
-  animation: poster-nebula 40s ease-in-out infinite alternate;
+    repeating-radial-gradient(circle at var(--hole-x) var(--hole-y), transparent 0 3%, rgb(0 0 0 / 0.07) 3% 5.5%),
+    radial-gradient(circle at var(--hole-x) var(--hole-y), rgb(0 194 168 / 0.42) 11%, rgb(0 194 168 / 0.22) 20%, rgb(0 194 168 / 0.08) 38%, transparent 58%);
+  mask-image: radial-gradient(circle at var(--hole-x) var(--hole-y), transparent 0 10.8%, #000 11.5%, #000 24%, transparent 58%);
 }
 .poster-stars-far {
   background:
@@ -342,7 +364,7 @@ const links = [
     radial-gradient(1.5px 1.5px at 212px 183px, rgb(255 255 255 / 0.3), transparent),
     radial-gradient(1px 1px at 90px 77px, rgb(255 190 240 / 0.33), transparent);
   background-size: 260px 300px;
-  animation: poster-drift-far 180s linear infinite;
+  transform: translate(calc(var(--px) * -6px), calc(var(--py) * -6px));
 }
 .poster-stars-near {
   background:
@@ -361,126 +383,48 @@ const links = [
     radial-gradient(1.5px 1.5px at 354px 82px, rgb(255 255 255 / 0.93), transparent),
     radial-gradient(2px 2px at 270px 185px, rgb(255 190 240 / 0.74), transparent);
   background-size: 420px 380px;
-  animation: poster-drift-near 90s linear infinite, poster-twinkle 5s ease-in-out infinite;
+  transform: translate(calc(var(--px) * -16px), calc(var(--py) * -14px));
 }
-/* Lensed arcs: the far side of the disk bent over and under the shadow. The ring is masked
-   away near the equator, so only the top and bottom caps remain. */
-.poster-arc {
-  background:
-    radial-gradient(circle at var(--hole-x) var(--hole-y), transparent 11%, rgb(255 252 240 / 1) 11.7%, rgb(255 205 110 / 0.95) 13.5%, rgb(255 120 40 / 0.7) 16.5%, rgb(242 0 204 / 0.45) 20%, transparent 26%);
-  mask-image: linear-gradient(180deg, #000 calc(var(--hole-y) - 12%), rgb(0 0 0 / 0.35) calc(var(--hole-y) - 4%), transparent calc(var(--hole-y) - 0.5%), transparent calc(var(--hole-y) + 0.5%), rgb(0 0 0 / 0.3) calc(var(--hole-y) + 4%), rgb(0 0 0 / 0.65) calc(var(--hole-y) + 12%));
-  animation: poster-shimmer 8s ease-in-out infinite;
-}
-/* Anamorphic flare: a wide, very thin horizontal streak through the hole. */
-.poster-flare {
-  background: linear-gradient(90deg, transparent 5%, rgb(255 200 130 / 0.1) 35%, rgb(255 244 224 / 0.4) var(--hole-x), rgb(255 200 130 / 0.1) 85%, transparent);
+/* Concentric rings, solid, with stroke thickness varying around each: the outer edge is cut by a
+   circle shifted off-centre (the mask), so the thick side shows the spin. Opposite directions, compositor-only. */
+.poster-rings {
   transform-origin: var(--hole-x) var(--hole-y);
-  transform: rotate(-7deg) scaleY(0.012);
-  filter: blur(2px);
-  opacity: 0.8;
 }
-/* Lensed accretion band: a circle gradient squashed flat and tilted, brighter on the approaching
-   side, with a hot spot, layered core, mid glow and wide magenta fringe. */
+.poster-rings-a {
+  background: radial-gradient(circle at var(--hole-x) var(--hole-y), transparent 0, transparent 12.60%, rgb(255 170 70 / 0.95) 12.60%, rgb(255 170 70 / 0.95) 13.85%, transparent 13.85%, transparent 14.60%, rgb(242 120 40 / 0.85) 14.60%, rgb(242 120 40 / 0.85) 15.85%, transparent 15.85%, transparent 17.00%, rgb(242 0 204 / 0.7) 17.00%, rgb(242 0 204 / 0.7) 18.25%, transparent 18.25%);
+  mask-image: radial-gradient(circle at calc(var(--hole-x) + 0.35%) calc(var(--hole-y) + 0%), #000 13.15%, transparent 13.15%, transparent 13.85%, #000 13.85%, #000 15.15%, transparent 15.15%, transparent 15.85%, #000 15.85%, #000 17.55%, transparent 17.55%, transparent 18.25%, #000 18.25%);
+  animation: poster-spin 70s linear infinite;
+}
+.poster-rings-b {
+  background: radial-gradient(circle at var(--hole-x) var(--hole-y), transparent 0, transparent 19.80%, rgb(242 0 204 / 0.45) 19.80%, rgb(242 0 204 / 0.45) 20.95%, transparent 20.95%, transparent 23.00%, rgb(0 194 168 / 0.4) 23.00%, rgb(0 194 168 / 0.4) 24.15%, transparent 24.15%, transparent 26.80%, rgb(0 194 168 / 0.25) 26.80%, rgb(0 194 168 / 0.25) 27.95%, transparent 27.95%);
+  mask-image: radial-gradient(circle at calc(var(--hole-x) + 0%) calc(var(--hole-y) + 0.55%), #000 20.25%, transparent 20.25%, transparent 20.95%, #000 20.95%, #000 23.45%, transparent 23.45%, transparent 24.15%, #000 24.15%, #000 27.25%, transparent 27.25%, transparent 27.95%, #000 27.95%);
+  animation: poster-spin 110s linear infinite reverse;
+}
+@keyframes poster-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* Tilted disk: the wrapper tilts and squashes, the inner layer spins, so the thick and thin sides orbit along the ellipse. */
 .poster-disk {
-  background:
-    radial-gradient(circle at calc(var(--hole-x) + 7%) var(--hole-y), rgb(255 255 245 / 0.95), transparent 4%),
-    radial-gradient(circle at var(--hole-x) var(--hole-y), rgb(255 248 232 / 1) 0 8.5%, rgb(255 190 90 / 0.95) 12%, rgb(255 120 40 / 0.7) 17%, rgb(242 0 204 / 0.4) 25%, transparent 40%);
+  mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.45), #000 var(--hole-x), rgb(0 0 0 / 0.8));
   transform-origin: var(--hole-x) var(--hole-y);
-  transform: rotate(-7deg) scaleY(0.085);
-  mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.25), #000 var(--hole-x), rgb(0 0 0 / 0.6));
-  filter: blur(0.5px);
-  animation: poster-shimmer 6s ease-in-out infinite;
+  transform: rotate(calc(-7deg + var(--px) * 3deg)) scaleY(calc(0.15 - var(--py) * 0.05));
 }
-/* Warm specks streaming along the disk (reads as orbiting matter). */
-.poster-grain {
-  background:
-    radial-gradient(2.6px 2.6px at 231px 143px, rgb(255 120 220 / 0.65), transparent),
-    radial-gradient(2.6px 2.6px at 300px 48px, rgb(255 120 220 / 0.73), transparent),
-    radial-gradient(2.6px 2.6px at 95px 24px, rgb(255 150 60 / 0.44), transparent),
-    radial-gradient(2.6px 2.6px at 275px 10px, rgb(255 120 220 / 0.93), transparent),
-    radial-gradient(2.6px 2.6px at 334px 157px, rgb(255 244 224 / 0.85), transparent),
-    radial-gradient(2.6px 2.6px at 32px 15px, rgb(255 190 100 / 0.88), transparent),
-    radial-gradient(2.6px 2.6px at 307px 7px, rgb(255 150 60 / 0.61), transparent),
-    radial-gradient(2.6px 2.6px at 100px 132px, rgb(255 150 60 / 0.65), transparent),
-    radial-gradient(2.6px 2.6px at 339px 21px, rgb(255 150 60 / 0.59), transparent),
-    radial-gradient(2.6px 2.6px at 282px 21px, rgb(255 150 60 / 0.8), transparent),
-    radial-gradient(2.6px 2.6px at 262px 73px, rgb(255 244 224 / 0.69), transparent),
-    radial-gradient(2.6px 2.6px at 55px 102px, rgb(255 150 60 / 0.58), transparent),
-    radial-gradient(2.6px 2.6px at 8px 0px, rgb(255 190 100 / 0.91), transparent),
-    radial-gradient(2.6px 2.6px at 26px 120px, rgb(255 120 220 / 0.6), transparent),
-    radial-gradient(2.6px 2.6px at 289px 50px, rgb(255 150 60 / 0.4), transparent),
-    radial-gradient(2.6px 2.6px at 170px 3px, rgb(255 244 224 / 0.43), transparent),
-    radial-gradient(2.6px 2.6px at 51px 2px, rgb(255 120 220 / 0.83), transparent),
-    radial-gradient(2.6px 2.6px at 90px 143px, rgb(255 120 220 / 0.66), transparent),
-    radial-gradient(2.6px 2.6px at 67px 107px, rgb(255 244 224 / 0.59), transparent),
-    radial-gradient(2.6px 2.6px at 108px 0px, rgb(255 150 60 / 0.95), transparent),
-    radial-gradient(2.6px 2.6px at 10px 53px, rgb(255 120 220 / 0.95), transparent),
-    radial-gradient(2.6px 2.6px at 308px 147px, rgb(255 244 224 / 0.94), transparent),
-    radial-gradient(2.6px 2.6px at 109px 113px, rgb(255 244 224 / 0.81), transparent),
-    radial-gradient(2.6px 2.6px at 168px 75px, rgb(255 244 224 / 0.39), transparent),
-    radial-gradient(2.6px 2.6px at 106px 149px, rgb(255 244 224 / 0.71), transparent),
-    radial-gradient(2.6px 2.6px at 190px 159px, rgb(255 190 100 / 0.93), transparent),
-    radial-gradient(2.6px 2.6px at 247px 147px, rgb(255 120 220 / 0.46), transparent),
-    radial-gradient(2.6px 2.6px at 78px 79px, rgb(255 190 100 / 0.79), transparent),
-    radial-gradient(2.6px 2.6px at 81px 141px, rgb(255 120 220 / 0.88), transparent),
-    radial-gradient(2.6px 2.6px at 309px 20px, rgb(255 244 224 / 0.41), transparent),
-    radial-gradient(2.6px 2.6px at 19px 131px, rgb(255 190 100 / 0.79), transparent),
-    radial-gradient(2.6px 2.6px at 200px 65px, rgb(255 120 220 / 0.53), transparent),
-    radial-gradient(2.6px 2.6px at 89px 17px, rgb(255 190 100 / 0.64), transparent),
-    radial-gradient(2.6px 2.6px at 334px 157px, rgb(255 244 224 / 0.52), transparent),
-    radial-gradient(2.6px 2.6px at 104px 4px, rgb(255 150 60 / 0.6), transparent),
-    radial-gradient(2.6px 2.6px at 127px 15px, rgb(255 190 100 / 0.52), transparent),
-    radial-gradient(2.6px 2.6px at 271px 146px, rgb(255 244 224 / 0.57), transparent),
-    radial-gradient(2.6px 2.6px at 230px 84px, rgb(255 190 100 / 0.7), transparent),
-    radial-gradient(2.6px 2.6px at 9px 121px, rgb(255 150 60 / 0.93), transparent),
-    radial-gradient(2.6px 2.6px at 10px 153px, rgb(255 120 220 / 0.39), transparent),
-    radial-gradient(2.6px 2.6px at 159px 81px, rgb(255 244 224 / 0.4), transparent),
-    radial-gradient(2.6px 2.6px at 279px 94px, rgb(255 190 100 / 0.83), transparent),
-    radial-gradient(2.6px 2.6px at 174px 90px, rgb(255 120 220 / 0.89), transparent),
-    radial-gradient(2.6px 2.6px at 213px 7px, rgb(255 244 224 / 0.72), transparent),
-    radial-gradient(2.6px 2.6px at 195px 97px, rgb(255 244 224 / 0.72), transparent),
-    radial-gradient(2.6px 2.6px at 41px 23px, rgb(255 150 60 / 0.88), transparent);
-  background-size: 360px 160px;
+/* The cursor opens and rolls the disk, like the shader's orbit. */
+.poster-disk-spin {
+  background: radial-gradient(circle at var(--hole-x) var(--hole-y), transparent 0, transparent 12.00%, rgb(255 244 224 / 1) 12.00%, rgb(255 244 224 / 1) 13.80%, transparent 13.80%, transparent 14.60%, rgb(255 190 100 / 1) 14.60%, rgb(255 190 100 / 1) 16.40%, transparent 16.40%, transparent 17.60%, rgb(255 150 60 / 0.9) 17.60%, rgb(255 150 60 / 0.9) 19.40%, transparent 19.40%, transparent 21.00%, rgb(242 0 204 / 0.75) 21.00%, rgb(242 0 204 / 0.75) 22.80%, transparent 22.80%, transparent 25.00%, rgb(242 0 204 / 0.5) 25.00%, rgb(242 0 204 / 0.5) 26.80%, transparent 26.80%, transparent 29.50%, rgb(0 194 168 / 0.4) 29.50%, rgb(0 194 168 / 0.4) 31.30%, transparent 31.30%);
+  mask-image: radial-gradient(circle at calc(var(--hole-x) + 0.5%) calc(var(--hole-y) + 0%), #000 12.90%, transparent 12.90%, transparent 13.80%, #000 13.80%, #000 15.50%, transparent 15.50%, transparent 16.40%, #000 16.40%, #000 18.50%, transparent 18.50%, transparent 19.40%, #000 19.40%, #000 21.90%, transparent 21.90%, transparent 22.80%, #000 22.80%, #000 25.90%, transparent 25.90%, transparent 26.80%, #000 26.80%, #000 30.40%, transparent 30.40%, transparent 31.30%, #000 31.30%);
   transform-origin: var(--hole-x) var(--hole-y);
-  transform: rotate(-7deg);
-  mask-image: radial-gradient(ellipse 30% 4.5% at var(--hole-x) var(--hole-y), #000 30%, transparent 100%);
-  animation: poster-orbit 14s linear infinite;
+  animation: poster-spin 45s linear infinite;
 }
-@keyframes poster-orbit {
-  to {
-    background-position: -360px 0;
-  }
-}
-@keyframes poster-breathe {
-  50% {
-    opacity: 0.82;
-    transform: scale(1.03);
-  }
-}
-@keyframes poster-shimmer {
-  50% {
-    opacity: 0.8;
-  }
-}
-@keyframes poster-nebula {
-  to {
-    transform: translate3d(-1.5%, 1%, 0) scale(1.05);
-  }
-}
-@keyframes poster-twinkle {
-  50% {
-    opacity: 0.55;
-  }
-}
-@keyframes poster-drift-far {
-  to {
-    background-position: -260px 300px;
-  }
-}
-@keyframes poster-drift-near {
-  to {
-    background-position: -420px 380px;
-  }
+/* The far half of the disk passes behind the hole: cover the upper half of the shadow (along the
+   disk's tilt) so only the front half shows across it. */
+.poster-occlude {
+  background: radial-gradient(circle at var(--hole-x) var(--hole-y), #000 0 10.7%, transparent 10.8%);
+  mask-image: linear-gradient(180deg, #000 var(--hole-y), transparent var(--hole-y));
+  transform-origin: var(--hole-x) var(--hole-y);
+  transform: rotate(calc(-7deg + var(--px) * 3deg));
 }
 @media (max-width: 1023px) {
   .hero-fallback {
