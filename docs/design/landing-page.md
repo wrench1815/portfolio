@@ -2,7 +2,7 @@
 
 The landing page is the signature of the site. This file holds everything specific to it. Quality bar: a dense, detailed, physically grounded black hole with real infalling matter, over a rich nebula sky. Reference: the look of Gargantua in Interstellar. Colours: Aurora (`palette.md`), not the film's gold.
 
-Status: built on `chore/clean-ui`. `HorizonHero.vue` and `app/shaders/horizon.ts` hold the shader (raymarched lensing, disk with Doppler and redshift, lensed sky), HDR bloom, the GPGPU particle swarm with lensed images, chromatic fringing, tiers and the frame-time probe. `HeroName.vue` pulls the name's letters toward the cursor. Not built: scroll fall-in (see `home-page.md`). The first prototype (`/demo/horizon`) was deleted in the clean-slate reset and is not recoverable from git; the "Status in prototype" column in section 2 describes it.
+Status: built on `chore/clean-ui`. `HorizonHero.vue` and `app/shaders/horizon.ts` hold the shader (raymarched lensing, disk with Doppler and redshift, lensed sky), HDR bloom, the GPGPU particle swarm with lensed images, chromatic fringing, tiers and the frame-time probe. `HeroName.vue` pulls the name's letters toward the cursor. Not built: scroll fall-in (see `home-page.md`). Everything in the build steps in section 11 is done except the scroll fall-in. The first prototype (`/demo/horizon`) was deleted in the clean-slate reset and is not recoverable from git; the "Status in prototype" column in section 2 describes it.
 
 Hero settings (not in the original spec): a floating button opens a popover; every choice is saved in `localStorage` (`hero-settings`) and restored on load. Quality, lightest first:
 
@@ -12,6 +12,8 @@ Hero settings (not in the original spec): a floating button opens a popover; eve
 - Fixed quality (accordion): Low, Medium, High.
 
 The poster is the placeholder while the shader loads and the fallback without WebGL2. Once the shader canvas fully covers it, the poster layers are not rendered. The poster is sized so its hole matches the shader's: `index.vue` derives `--fv` from the same formula as `HorizonHero.vue` (`min(0.44 * height, 0.98 * distance to the nearer side)`) in CSS container units, so it is right on the first paint and the two swap without a size jump.
+
+Panel behaviour: Fixed quality and Hero text are accordions that start closed and open only when one of their options is active. The panel's height is capped to the viewport and it scrolls inside (a thin one-colour scrollbar; Lenis is told to ignore it with `data-lenis-prevent`); below `md` the cap also keeps it clear of the bottom nav. Magenta (`--sp-tertiary`) marks selected state only (ticks and toggle fills); chevrons and separators are neutral. There is no debug or FPS option.
 
 Toggles: Hide text hides the hero text; Pull text in spirals the text toward the hole and shrinks it with distance, nothing hidden (both off by default). Tilt to look (touch devices only, on by default) uses the gyroscope as the cursor: it orbits the shader camera and drives the poster's parallax. Android Chrome needs HTTPS and no prompt; iOS Safari needs a tap, so a "Tap to enable tilt" pill shows until motion access is granted. Portrait only.
 
@@ -132,7 +134,7 @@ Final copy, tagline and links still to be provided by the owner.
 4. Add the GPGPU particle swarm and lensed rendering.
 5. Add post-processing (bloom, grain, tone map).
 6. Add tiers, probe, pause logic and the poster fallback.
-7. Wire the overlay content and scroll fall-in; check in the browser pane at desktop and mobile sizes.
+7. Wire the overlay content (done) and scroll fall-in (not built); check in the browser pane at desktop and mobile sizes.
 
 ## 12. Risks
 

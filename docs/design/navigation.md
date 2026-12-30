@@ -1,6 +1,6 @@
 # Navigation plan
 
-Status: built (commit `1095a8e`). Section list and anchors come from `home-page.md`. No Blog link until the blog exists. This file keeps the original reasoning; section 8 records what was built and where it differs from the plan.
+Status: built (commit `1095a8e`); all build steps in section 6 are done except the final `pnpm build` and `audit-ai-design-slop` pass, which will run on the whole page. Section list and anchors come from `home-page.md`. No Blog link until the blog exists. This file keeps the original reasoning; section 8 records what was built and where it differs from the plan.
 
 ## 1. Problems with the current nav (observed)
 

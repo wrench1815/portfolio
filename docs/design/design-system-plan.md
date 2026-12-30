@@ -1,6 +1,6 @@
 # Design system plan: portfolio rebuild
 
-Status: clean slate. The old UI, the demo prototypes and the nord/daisyUI styling are all removed. Tokens and fonts are in place (build order step 1, except the mode switch). Everything else is still to build.
+Status: shell and hero are built on `chore/clean-ui`. Tokens, fonts, nav, layout, footer, the black hole hero and the home page sections exist (see section 10 for what is done). Still to build: the light/dark mode switch, page transitions, scroll fall-in and section reveals, the `/about`, `/experience` and `/project` pages, the Open Graph image, and the final quality pass.
 Landing page (hero and sky) has its own spec: `landing-page.md`.
 Colour values and their logic: see `palette.md`.
 
@@ -31,7 +31,7 @@ Accessibility is explicitly out of scope per the owner. Reduced motion is not ha
 | Lenis + GSAP plugin `app/plugins/lenis-gsap.client.ts` | The only smooth-scroll engine. Never add a second. |
 | Plugins in `app/plugins/`: `001.title.ts` (title template), `lenis-gsap.client.ts` | Kept. |
 | Inspira base packages (`motion-v`, `@vueuse/core`, `tw-animate-css`, `@inspira-ui/plugins`), `ogl`, `@remixicon/vue` (icons) | Installed. |
-| `app/error.vue` | Rewritten as a basic status code, message and home button. Unstyled. |
+| `app/error.vue` | Rewritten as a basic status code, message and home button. Still unstyled. |
 | `app/assets/css/space-theme.css` (Aurora tokens), `tailwind.css` (rewritten: fonts, Inspira token mapping, no daisyUI) | New base. |
 
 Removed (done): old UI components and pages (also preserved on `checkpoint/old-ui`), nord/daisyUI themes and the `daisyui` and `typed.js` packages, all of `app/utils/` and the copied Inspira components (the old `app/composables/`, `app/layouts/` and `app/components/` were removed too; the new nav, layout and `useActiveSection` composable live there now), `types/`, `server/plugins/extend-html.ts`, `app/assets/image/`, all demo pages, the custom cursor and page decrypt.
@@ -78,31 +78,31 @@ Fonts are self-hosted with `@nuxt/fonts` (done), replacing the Google Fonts `@im
 
 - Smooth scroll: Lenis through the existing plugin, GSAP ticker as the single clock.
 - Scroll animation: GSAP + ScrollTrigger (blur-in reveals, fall-in progress).
-- Hero: one fullscreen fragment shader through `mountShader` (`app/utils/shader.ts`), on GSAP's ticker, DPR capped at 1.25 to 1.5.
+- Hero: one fullscreen fragment shader with `ogl` in `HorizonHero.vue` (shaders in `app/shaders/`), on GSAP's ticker, with quality tiers (see `landing-page.md`).
 - UI effects: Inspira components (see section 8), `motion-v` where needed.
 - Letters pulled toward the cursor: GSAP ticker, not a second RAF loop.
 - Rules: all client-only inside `onMounted` or `.client.ts`; clean up on route change; no second scroll engine.
 
 ## 8. Components
 
-Built so far: `HorizonHero` and `HeroName` (hero), `SiteNav` and `NavTrack` in `app/components/`, the footer in `app/layouts/default.vue`. No Inspira component is in use; add them one at a time as a section needs them (`inspira-ui` skill, whose daisyUI notes are stale: use the Aurora tokens).
+Built so far, in `app/components/`: `HorizonHero`, `HeroName`, `HeroPull`, `PosterRings` and `HeroSettings` (hero), `SiteNav` and `NavTrack` (nav); the footer is in `app/layouts/default.vue`. No Inspira component is in use; add them one at a time as a section needs them (`inspira-ui` skill, whose daisyUI notes are stale: use the Aurora tokens).
 Still to write: `TimelineItem` if `/experience` is built. The planned `SectionPanel`, `ProjectRow` and `SiteFooter` were not needed so far: sections and rows are plain markup in `index.vue`.
 
 ## 9. Performance and fallbacks
 
-- The shader runs about 150 ray steps per pixel. Add a quality setting (DPR and step count) chosen by a quick GPU check.
-- Static fallback (CSS and inline SVG poster of the black hole, no raster) for no WebGL, context loss or very weak GPUs. Built: it is also the Off setting.
-- Pause rendering when the tab is hidden or the hero is off-screen.
-- Lazy-hydrate below-the-fold Inspira components.
+- Done: quality tiers (Low, Medium, High) with an Auto frame-time probe that only steps down, plus Still and Off, chosen in the hero settings popover.
+- Done: static fallback (CSS and inline SVG poster, no raster) for no WebGL, context loss or very weak GPUs; it is also the Off setting.
+- Done: rendering pauses when the tab is hidden or the hero is off-screen.
+- Not needed so far: lazy-hydrating below-the-fold Inspira components (none are used).
 
 ## 10. Build order (bare bones, one section at a time, checked in the browser pane each time)
 
-1. Tokens: `space-theme.css`, `tailwind.css` mapping (daisyUI removed), fonts, dark/light mode switch. Done except: root-level tokens, mode switch. Fonts are self-hosted via `@nuxt/fonts` (families and weights in `nuxt.config.ts`).
-2. Layout shell: nav, footer, page transitions. Nav and footer done; page transitions not.
-3. Hero: black hole and sky per `landing-page.md`. Done (scroll fall-in not built).
-4. Home sections: about teaser, selected work (text-only), contact.
-5. `/about`, `/experience`, `/project`.
-6. Quality pass: performance tiers, fallbacks, SEO meta, `pnpm build`.
+1. Done except the mode switch: `space-theme.css` tokens (applied at `:root`), `tailwind.css` mapping (daisyUI removed), fonts self-hosted via `@nuxt/fonts` (families and weights in `nuxt.config.ts`). Not built: the switch that sets `data-mode` on the root.
+2. Done except page transitions: nav, footer and the shared layout (`error.vue` uses it).
+3. Done except scroll fall-in: black hole and sky per `landing-page.md`, with the settings popover, poster fallback and tilt.
+4. Done (shell): all six home sections with the decided copy and the Find me orbit. Reveals are not built (see `home-page.md`).
+5. Not started: `/about`, `/experience`, `/project`.
+6. Partly done: performance tiers, fallbacks and the home title and description are in. Still to do: Open Graph image, `pnpm build`, size checks, `audit-ai-design-slop` on the full page.
 7. Clean-up: remove unused Inspira components and unused dependencies (`@inspira-ui/plugins` if no Inspira component is used).
 
 Deferred: blog pages, project images, extra effects.

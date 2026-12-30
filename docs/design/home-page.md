@@ -1,6 +1,6 @@
 # Home page plan
 
-Status: shell built (commit `1095a8e`): all six sections, nav, footer, copy as decided. Hero built (commits `312058c`, `802b008`, `a638d76`). Not built yet: scroll fall-in and section reveals, Open Graph image. The hero is specified separately in `landing-page.md`; this file covers the whole page around it. Direction and tokens come from `design-system-plan.md` and `palette.md`.
+Status: shell built (commit `1095a8e`): all six sections, nav, footer, copy as decided. Hero built, with its settings popover (see `landing-page.md`). Not built yet: scroll fall-in and section reveals, Open Graph image, the light/dark mode switch, and the other pages. The hero is specified separately in `landing-page.md`; this file covers the whole page around it. Direction and tokens come from `design-system-plan.md` and `palette.md`.
 
 Skills applied: `build-awwwards-quality-sites` (direction, motion, assets), `no-ai-design-slop` (section and content gates), `cinematic-gsap-lenis-motion-system` (scroll choreography), `inspira-ui` (only where a section needs an effect). Run `audit-ai-design-slop` on the finished page.
 
@@ -116,9 +116,9 @@ Owner's own AI-generated image, saved as `public/avatar.webp` (1664x2432, WebP q
 
 ## 9. Build order
 
-1. Finish the base: self-hosted fonts and the light/dark decision (`design-system-plan.md`, build order).
-2. Page shell: `app/pages/index.vue` with the six sections as static content and the nav. Done.
-3. Hero shader and intro (`landing-page.md`). Done.
-4. Scroll fall-in and section reveals.
-5. Page title, description and Open Graph tags via the SEO stack. Title and description are set; Open Graph image is not.
-6. `pnpm build`, then check desktop and mobile widths for clipping and overflow, then run `audit-ai-design-slop`.
+1. Partly done: self-hosted fonts are in; the light/dark mode switch is not built (`design-system-plan.md`, build order).
+2. Done: `app/pages/index.vue` with the six sections as static content and the nav.
+3. Done: hero shader and intro (`landing-page.md`). The hero settings popover was audited with `audit-ai-design-slop` and fixed (mobile overlap, colour roles, scrollbar, FPS debug removed).
+4. Not started: scroll fall-in and section reveals.
+5. Partly done: page title and description are set; the Open Graph image is not.
+6. Not started: `pnpm build`, then check desktop and mobile widths for clipping and overflow, then run `audit-ai-design-slop` on the whole page.
