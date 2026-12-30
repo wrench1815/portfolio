@@ -62,8 +62,8 @@ onMounted(async () => {
   st = ScrollTrigger.create({
     trigger: '#about',
     start: 'top bottom',
-    endTrigger: 'body',
-    end: 'bottom bottom',
+    end: () => ScrollTrigger.maxScroll(window) + 1000, // past the page end: the footer height can change
+    invalidateOnRefresh: true,
     onToggle: (self) => {
       on.value = self.isActive
       if (self.isActive) {
