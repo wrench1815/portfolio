@@ -89,12 +89,10 @@ onMounted(() => {
   const u = program.uniforms
   const sceneMesh = fullscreen(program)
 
-  const pinned = props.quality !== 'auto' || props.still
-  let tier = props.quality !== 'auto'
-    ? PINNED[props.quality as keyof typeof PINNED]
-    : window.innerWidth < 768 || isTouch()
-      ? 1
-      : 0
+  // Phones and touch devices start Auto one tier down.
+  const autoTier = () => (window.innerWidth < 768 || isTouch() ? 1 : 0)
+  let pinned = props.quality !== 'auto' || props.still
+  let tier = props.quality !== 'auto' ? PINNED[props.quality as keyof typeof PINNED] : autoTier()
 
   // --- HDR target, bloom chain, composite ------------------------------------------------------
   const rtOpts = {
@@ -434,6 +432,27 @@ onMounted(() => {
     }
     running = want
   }
+
+  // The quality setting changes the tier in place: no remount, so no new WebGL context, no stall and no
+  // poster showing through (index.vue remounts only for Still, or when a Low start has a too small
+  // particle grid for the new tier).
+  watch(
+    () => props.quality,
+    (q) => {
+      if (props.still) return
+      pinned = q !== 'auto'
+      tier = pinned ? PINNED[q as keyof typeof PINNED] : autoTier()
+      frames = 0
+      acc = 0
+      skip = 8
+      applyTier()
+      if (stilled) {
+        // Auto had given up animating; a new choice starts the loop again.
+        stilled = false
+        sync()
+      }
+    },
+  )
 
   const io = props.still
     ? undefined

@@ -31,9 +31,16 @@ const assetsReady = computed(
 const autoOff = ref(false)
 // True once the shader canvas fully covers the poster: the poster then stops animating and updating.
 const shaderLive = ref(false)
-watch(quality, () => {
+// HorizonHero switches between Low, Medium, High and Auto in place. It remounts (new key) only for Still,
+// or when it was started on Low (a 256 particle grid) and the new tier needs the 512 one. Anything that
+// remounts, and Off, brings the poster back until the shader is live again.
+const heroKey = ref(0)
+const smallGrid = ref(false)
+watch(quality, (q, old) => {
   autoOff.value = false
-  shaderLive.value = false
+  const remount = q === 'still' || old === 'still' || (smallGrid.value && q !== 'low')
+  if (remount) heroKey.value++
+  if (remount || q === 'off') shaderLive.value = false
 })
 
 // Parallax for the CSS poster, like the shader's camera orbit: the mouse on desktop, the gyroscope
@@ -161,10 +168,11 @@ const links = [
           <PosterRings />
           <HorizonHero
             v-if="ready && quality !== 'off' && !autoOff"
-            :key="quality"
+            :key="heroKey"
             :quality="quality === 'still' ? 'auto' : quality"
             :still="quality === 'still'"
             :hold="!entered"
+            @vue:mounted="smallGrid = quality === 'low'"
             @ready="heroReady = true"
             @off="((autoOff = true), (shaderLive = false))"
             @live="shaderLive = $event"
