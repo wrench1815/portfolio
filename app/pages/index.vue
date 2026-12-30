@@ -193,7 +193,7 @@ const links = [
             @live="shaderLive = $event"
           />
         </div>
-        <div ref="textEl" class="relative will-change-[transform,filter,opacity]">
+        <div ref="textEl" class="relative">
         <div
           class="max-w-5xl transition-[opacity,filter] duration-700"
           :class="settings.hideText ? 'pointer-events-none opacity-0 blur-md' : ''"

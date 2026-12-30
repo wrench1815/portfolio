@@ -29,6 +29,8 @@ export function useHeroFall(
     ctx = gsap.context(() => {
       const tl = gsap.timeline({
         defaults: { ease: 'none' },
+        // Back at the top: drop the resting blur(0px), which would keep the text on a filter layer.
+        onReverseComplete: () => { text.value!.style.filter = '' },
         scrollTrigger: {
           trigger: section.value,
           start: 'top top',
@@ -41,6 +43,12 @@ export function useHeroFall(
           onUpdate: (self) => {
             const was = heroFall.p
             heroFall.p = self.progress
+            // Layers only while diving: a resting `filter: blur(0)` or `will-change` on the hero leaves its
+            // per-letter layers stale after scrolling back (letters went missing in Chromium).
+            const diving = self.progress > 0 && self.progress < 1
+            const wc = diving && poster.value ? 'transform' : ''
+            if (scene.value!.style.willChange !== wc) scene.value!.style.willChange = wc
+            if (self.progress < 0.001 && text.value!.style.filter) text.value!.style.filter = ''
             // The shader loop stops once the hero is invisible and restarts when it comes back.
             if ((was >= 1) !== (self.progress >= 1)) heroFall.sync?.()
           },
@@ -55,8 +63,9 @@ export function useHeroFall(
           const cs = getComputedStyle(scene.value!)
           return [(parseFloat(cs.getPropertyValue('--hole-x')) / 100) * r.width, (parseFloat(cs.getPropertyValue('--hole-y')) / 100) * r.height]
         }
-        // Own layer, rasterised once: without this every scale step re-rasterises the gradients and rings.
-        gsap.set(scene.value!, { willChange: 'transform', transformOrigin: () => hole().map((v) => `${v}px`).join(' ') })
+        // While diving the scene is its own layer (see onUpdate): otherwise every scale step re-rasterises
+        // the gradients and rings.
+        gsap.set(scene.value!, { transformOrigin: () => hole().map((v) => `${v}px`).join(' ') })
         tl.to(scene.value!, { scale: 4.2, x: () => innerWidth / 2 - hole()[0], y: () => innerHeight / 2 - hole()[1], ease: 'power2.in', duration: 1 }, 0)
       }
       tl.to(scene.value!, { opacity: 0, duration: 0.25 }, 0.75)
