@@ -2,7 +2,15 @@
 
 The landing page is the signature of the site. This file holds everything specific to it. Quality bar: a dense, detailed, physically grounded black hole with real infalling matter, over a rich nebula sky. Reference: the look of Gargantua in Interstellar. Colours: Aurora (`palette.md`), not the film's gold.
 
-Status: spec only. The first prototype (`/demo/horizon`: raymarched lensing, thin disk, procedural nebula, orbit and fall-in) and its helpers (`mountShader`, letter-react composable) were deleted in the clean-slate reset and are not recoverable from git. The "Status in prototype" column in section 2 describes that deleted prototype. Start from `ogl` and a fresh shader.
+Status: built (uncommitted). `HorizonHero.vue` and `app/shaders/horizon.ts` hold the shader (raymarched lensing, disk with Doppler and redshift, lensed sky), HDR bloom, the GPGPU particle swarm with lensed images, chromatic fringing, tiers and the frame-time probe. `HeroName.vue` pulls the name's letters toward the cursor. Not built: scroll fall-in (see `home-page.md`). The first prototype (`/demo/horizon`) was deleted in the clean-slate reset and is not recoverable from git; the "Status in prototype" column in section 2 describes it.
+
+Deviations from this spec as built:
+
+- Poster: the CSS gradient in `index.vue` (`--hole-x`/`--hole-y` shared with the shader) is the poster. A pre-rendered raster is dropped because the project rule is no raster assets for the hero.
+- Spin: Schwarzschild only. The shadow is symmetric; a Kerr hole like Gargantua would be flattened and asymmetric.
+- Particle lensing: point-mass lens equation (primary and secondary image), not the full strong-field result. Sprites and the raymarched disk do not occlude each other.
+- Bloom: half-resolution on High, quarter on Medium, off on Low. Particle counts are 262k, 131k and 65k.
+- Without `EXT_color_buffer_float` the scene shader finishes the image itself: no bloom, no particles.
 
 ## 1. Goals
 

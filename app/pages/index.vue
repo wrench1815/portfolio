@@ -63,17 +63,17 @@ const links = [
       <!-- 1. Horizon -->
       <section id="horizon" class="relative flex min-h-screen items-end overflow-hidden px-[6vw] pb-[12vh] pt-32">
         <!--
-          Mount point for the ogl canvas (landing-page.md). Until the shader exists, and when WebGL
-          fails, the CSS gradient below is the still frame.
+          Mount point for the ogl canvas (landing-page.md). The CSS gradient is the still frame for
+          load time and when WebGL2 is missing or the context is lost.
         -->
         <div
           data-hero-canvas
           class="hero-fallback absolute inset-0"
-        />
+        >
+          <HorizonHero />
+        </div>
         <div class="relative max-w-5xl">
-          <h1 class="font-display text-[clamp(2.75rem,10vw,9rem)] font-extrabold leading-[0.95] tracking-tight">
-            Hardeep<br />Kumar
-          </h1>
+          <HeroName class="block font-display text-[clamp(2.75rem,10vw,9rem)] font-extrabold leading-[0.95] tracking-tight" />
           <p class="mt-8 max-w-xl text-lg text-muted-foreground sm:text-xl">
             I build things: websites, games, the occasional AI experiment.
           </p>
@@ -251,12 +251,21 @@ const links = [
 
 <style scoped>
 /* Static still frame: a dark void, a thin orange-to-magenta ring and a teal glow. */
+/* --hole-x/--hole-y are also read by HorizonHero to place the shader's hole. */
 .hero-fallback {
+  --hole-x: 72%;
+  --hole-y: 42%;
   background:
-    radial-gradient(circle at 72% 42%, #000 0 11%, transparent 11.4%),
-    radial-gradient(circle at 72% 42%, color-mix(in srgb, var(--sp-accent) 70%, transparent) 11.4%, color-mix(in srgb, var(--sp-tertiary) 35%, transparent) 14%, transparent 22%),
-    radial-gradient(circle at 72% 42%, color-mix(in srgb, var(--sp-main) 22%, transparent), transparent 55%),
+    radial-gradient(circle at var(--hole-x) var(--hole-y), #000 0 11%, transparent 11.4%),
+    radial-gradient(circle at var(--hole-x) var(--hole-y), color-mix(in srgb, var(--sp-accent) 70%, transparent) 11.4%, color-mix(in srgb, var(--sp-tertiary) 35%, transparent) 14%, transparent 22%),
+    radial-gradient(circle at var(--hole-x) var(--hole-y), color-mix(in srgb, var(--sp-main) 22%, transparent), transparent 55%),
     var(--sp-bg);
+}
+@media (max-width: 1023px) {
+  .hero-fallback {
+    --hole-x: 50%;
+    --hole-y: 30%;
+  }
 }
 </style>
 
