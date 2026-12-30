@@ -448,7 +448,7 @@ onMounted(() => {
     if (stilled || props.still) return
     // Off-screen it still draws until the first frame is out, so the loading screen never waits on a
     // hero that is scrolled out of view (a reload keeps the old scroll position).
-    const want = ((onScreen && heroFall.p < HERO_FALL_DONE) || !announced) && !document.hidden
+    const want = ((onScreen && heroFall.p < 1) || !announced) && !document.hidden
     if (want && !running) {
       skip = 8
       gsap.ticker.add(tick)
