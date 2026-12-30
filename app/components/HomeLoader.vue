@@ -49,11 +49,14 @@ onBeforeUnmount(() => {
     <div
       v-if="!entered"
       class="space fixed inset-0 z-[100] grid place-items-center text-foreground"
-      :class="{ 'cursor-pointer': full }"
       data-mode="dark"
-      @click="full && enter()"
     >
-      <div class="relative grid size-[min(64vw,15rem)] place-items-center">
+      <!-- The circle is the whole tap target (the click also bubbles to window for the iOS tilt prompt). -->
+      <div
+        class="relative grid size-[min(64vw,15rem)] place-items-center rounded-full"
+        :class="{ 'cursor-pointer': full }"
+        @click="full && enter()"
+      >
         <svg viewBox="0 0 100 100" class="absolute inset-0 size-full -rotate-90 overflow-visible" fill="none">
           <defs>
             <linearGradient id="loader-ring" x1="0" y1="0" x2="1" y2="1">
@@ -80,7 +83,7 @@ onBeforeUnmount(() => {
           type="button"
           class="animate-pulse font-display text-base font-semibold tracking-wide"
         >
-          <!-- No handler here: the click bubbles to the overlay, which is the whole tap target. -->
+          <!-- No handler here: the click bubbles to the circle. -->
           <span class="[@media(pointer:coarse)]:hidden">Click to enter</span>
           <span class="hidden [@media(pointer:coarse)]:inline">Tap to enter</span>
         </button>
