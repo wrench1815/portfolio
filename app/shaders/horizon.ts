@@ -533,10 +533,10 @@ export const skyLiveFragment = /* glsl */ `#version 300 es
 #define NEB_GAIN 1.0
 #define MAG_LO 0.40
 #define MAG_HI 0.66
-#define MAG_GAIN 1.3
+#define MAG_GAIN 0.9
 #define ORG_LO 0.46
 #define ORG_HI 0.72
-#define ORG_GAIN 0.6
+#define ORG_GAIN 0.15
 precision highp float;
 precision highp int;
 uniform vec2 uRes;
