@@ -119,6 +119,7 @@ const spinStyle = (l: { k: number; secs: string; dir: string }) => ({
   animation-name: poster-spin;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
+  will-change: transform; /* keeps each ring's raster fixed while a parent scales (the Off fall-in) */
 }
 @keyframes poster-spin {
   to {

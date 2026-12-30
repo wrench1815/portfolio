@@ -55,7 +55,8 @@ export function useHeroFall(
           const cs = getComputedStyle(scene.value!)
           return [(parseFloat(cs.getPropertyValue('--hole-x')) / 100) * r.width, (parseFloat(cs.getPropertyValue('--hole-y')) / 100) * r.height]
         }
-        gsap.set(scene.value!, { transformOrigin: () => hole().map((v) => `${v}px`).join(' ') })
+        // Own layer, rasterised once: without this every scale step re-rasterises the gradients and rings.
+        gsap.set(scene.value!, { willChange: 'transform', transformOrigin: () => hole().map((v) => `${v}px`).join(' ') })
         tl.to(scene.value!, { scale: 4.2, x: () => innerWidth / 2 - hole()[0], y: () => innerHeight / 2 - hole()[1], ease: 'power2.in', duration: 1 }, 0)
       }
       tl.to(scene.value!, { opacity: 0, duration: 0.25 }, 0.75)
