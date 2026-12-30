@@ -40,6 +40,13 @@ const skyLib = /* glsl */ `
 #endif
 // Where the magenta and orange nebula open up, and how strong they are. The hero's values; the page
 // backdrop opens them wider, since there is no disk there to supply the colour.
+// SKY_PARALLAX (page backdrop): each star layer is shifted by uPar times its own factor, so nearer layers
+// (bigger cells) move more than far ones when scrolling. Off in the hero.
+#ifdef SKY_PARALLAX
+#define PAR(k) vec3(0.0, uPar * (k), 0.0)
+#else
+#define PAR(k) vec3(0.0)
+#endif
 #ifndef MAG_LO
 #define MAG_LO 0.50
 #define MAG_HI 0.85
@@ -119,8 +126,8 @@ vec3 sky(vec3 d) {
     + TERT * smoothstep(MAG_LO, MAG_HI, w.y) * n * MAG_GAIN
     + ACCENT * smoothstep(ORG_LO, ORG_HI, w.z) * n * ORG_GAIN;
   neb *= (0.22 + band * 1.7) * (1.0 - 0.85 * dust) * 0.2 * NEB_GAIN;
-  vec3 st = starLayer(d, 40.0, 0.0, 0.14) + starLayer(d, 75.0, 11.0, 0.18);
-  if (uOct > 2) st += starLayer(d, 130.0, 23.0, 0.22);
+  vec3 st = starLayer(d - PAR(0.30), 40.0, 0.0, 0.14) + starLayer(d - PAR(0.12), 75.0, 11.0, 0.18);
+  if (uOct > 2) st += starLayer(d - PAR(0.04), 130.0, 23.0, 0.22);
   st *= (1.0 - 0.9 * dust) * (1.0 + 1.5 * band);
   return BG + (neb + st) * SKY_INTRO;
 }
@@ -530,6 +537,7 @@ void main() {
 export const skyLiveFragment = /* glsl */ `#version 300 es
 #define SKY_INTRO 1.0
 #define NEB_NORM
+#define SKY_PARALLAX
 #define NEB_GAIN 1.0
 #define MAG_LO 0.40
 #define MAG_HI 0.66
@@ -546,6 +554,7 @@ uniform int uOct;
 uniform vec2 uCam; // yaw, pitch (rad), as the hero
 uniform vec2 uMouse; // cursor, drawing-buffer px, y up
 uniform float uLens; // 0..1, fades the cursor lens in and out
+uniform float uPar; // scroll, in screens: the star layers' parallax
 out vec4 outColor;
 ${common}
 ${skyLib}

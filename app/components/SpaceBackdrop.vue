@@ -7,11 +7,11 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 // callback only while it is on screen (from About entering the viewport on), at 30 fps and a reduced
 // resolution; the WebGL context lives as long as the backdrop does. The sky leans toward the cursor like
 // the hero's, bends the stars around the cursor like a small black hole, and tilts a little with the
-// scroll for depth.
+// scroll, the three star layers each by their own amount (parallax).
 const FPS = 30
 const DPR = 1
 const OCT = 3
-const SCROLL_TILT = 0.12 // fraction of the scroll the sky follows
+const SCROLL_TILT = 0.06 // fraction of the scroll the nebula and the whole sky follow; the star layers add their own
 
 const el = ref<HTMLCanvasElement>()
 const target = { x: 0, y: 0 } // cursor, -1..1, as in the hero
@@ -41,6 +41,7 @@ onMounted(async () => {
     uCam: { value: [0, 0.16] },
     uMouse: { value: [0, 0] },
     uLens: { value: 0 },
+    uPar: { value: 0 },
   }
   const mesh = new Mesh(gl, {
     geometry: new Triangle(gl),
@@ -84,6 +85,7 @@ onMounted(async () => {
     const sx = gl.drawingBufferWidth / innerWidth
     u.uMouse.value = [ptr.px * sx, gl.drawingBufferHeight - ptr.py * sx]
     u.uLens.value = ptr.k
+    u.uPar.value = scrollY / innerHeight
     u.uTime.value = time
     u.uCam.value = [
       cur.x * 0.5 + 0.15 * Math.sin(time * 0.07),
