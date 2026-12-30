@@ -18,6 +18,7 @@ export function useHeroFall(
 
   const teardown = () => {
     ctx?.revert()
+    if (scene.value) scene.value.style.visibility = ''
     ctx = undefined
     heroFall.p = 0
     heroFall.sync?.()
@@ -48,6 +49,9 @@ export function useHeroFall(
             const diving = self.progress > 0.001 && self.progress < 0.999
             const wc = diving && poster.value ? 'transform' : ''
             if (scene.value!.style.willChange !== wc) scene.value!.style.willChange = wc
+            // In the empty stretch after the fade nothing is painted: no 4x poster layers kept alive, no spinning rings.
+            const vis = self.progress >= 0.999 ? 'hidden' : ''
+            if (scene.value!.style.visibility !== vis) scene.value!.style.visibility = vis
             if (self.progress < 0.001 && text.value!.style.filter) text.value!.style.filter = ''
             // The shader loop stops once the hero is invisible and restarts when it comes back.
             if ((was >= 1) !== (self.progress >= 1)) heroFall.sync?.()
