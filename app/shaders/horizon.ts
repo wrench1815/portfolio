@@ -544,14 +544,24 @@ uniform float uScale;
 uniform float uTime;
 uniform int uOct;
 uniform vec2 uCam; // yaw, pitch (rad), as the hero
+uniform vec2 uMouse; // cursor, drawing-buffer px, y up
+uniform float uLens; // 0..1, fades the cursor lens in and out
 out vec4 outColor;
 ${common}
 ${skyLib}
+const float EINSTEIN = 0.05; // lens radius, in units of tan(angle): a small cousin of the hero's hole
 void main() {
   vec2 t = (gl_FragCoord.xy - 0.5 * uRes) / uScale;
+  // The cursor is a small point-mass lens: the sky is sampled where the bent ray came from, so stars
+  // near the cursor are pushed outward into an Einstein ring around a dark core.
+  vec2 dd = t - (uMouse - 0.5 * uRes) / uScale;
+  float re = EINSTEIN * uLens;
+  float r2 = dot(dd, dd);
+  t -= dd * (re * re / (r2 + 0.25 * re * re + 1e-7));
   vec3 ro, fw, rt, up;
   camera(ro, fw, rt, up);
   vec3 col = sky(normalize(fw + t.x * rt + t.y * up));
+  col *= mix(1.0, smoothstep(0.2 * re, 0.7 * re, sqrt(r2)), uLens); // the dark core
   col = 1.0 - exp(-col);
   outColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);
 }
