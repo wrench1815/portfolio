@@ -342,8 +342,8 @@ const links = [
                     >
                       <component :is="link.icon" class="size-6" />
                     </a>
-                    <!-- Upright label under its icon, shown on hover. -->
-                    <span class="pointer-events-none absolute left-1/2 top-full mt-3 -translate-x-1/2 whitespace-nowrap rounded-full border border-border bg-card px-3 py-1 text-xs text-[var(--sp-accent)] opacity-0 transition-opacity duration-200 group-hover/item:opacity-100">
+                    <!-- Upright label under its icon: on hover, and always on phones (no hover there). -->
+                    <span class="pointer-events-none absolute left-1/2 top-full mt-2 -translate-x-1/2 whitespace-nowrap rounded-full border border-border bg-card px-3 py-1 text-xs text-[var(--sp-accent)] opacity-0 transition-opacity duration-200 group-hover/item:opacity-100 max-md:opacity-100 md:mt-3">
                       {{ link.label }}
                     </span>
                     </div>
