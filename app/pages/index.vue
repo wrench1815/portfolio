@@ -101,6 +101,8 @@ useHeroFall(sectionEl, textEl, posterEl, fallActive)
 // Lenis' default anchor jump is too abrupt across the whole fall-in: take the long way down.
 const { $lenis } = useNuxtApp()
 const fallIn = () => $lenis.scrollTo('#about', { duration: 2.8, easing: (t: number) => 1 - Math.pow(1 - t, 3) })
+const voidEl = ref<HTMLCanvasElement>()
+useFallVoid(voidEl, () => document.getElementById('about'), fallActive)
 const mainEl = ref<HTMLElement>()
 useReveals(mainEl)
 
@@ -160,6 +162,9 @@ const links = [
     <HomeLoader :ready="assetsReady" :entered="entered" @enter="entered = true" />
     <HeroSettings />
     <HeroPull :enabled="settings.pull" />
+    <SpaceBackdrop v-if="fallActive" />
+    <!-- The fall between the hero and About (useFallVoid): sits behind the content, shown only in its range. -->
+    <canvas v-if="fallActive" ref="voidEl" class="pointer-events-none fixed inset-0 -z-[5] hidden size-full" aria-hidden="true" />
     <main ref="mainEl">
       <!-- 1. Horizon -->
       <!-- The hero stays a dark window into space in both modes: .space + data-mode="dark" re-declares the dark tokens here. -->

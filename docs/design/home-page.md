@@ -50,7 +50,7 @@ Nav: minimal, fixed, anchors to sections plus a Blog link once it exists (floati
 
 - Hero: orbit on pointer, one-time intro sequence (name, line, call to action), scroll drives the fall-in.
 - Sections 2 to 6: blur-in reveal on enter, word-by-word for headings only. Body copy reveals as a block.
-- Nothing is pinned except what the fall-in needs. Scrub only the fall-in.
+- Nothing is pinned except what the fall-in needs. Scrub only the fall-in. In shader mode the sections sit on a fixed starfield and nebula backdrop, and the empty stretch between the hero and About is a scroll-driven star rush (see `landing-page.md` section 7). Light mode, Still and Off keep the plain background.
 - Built: `app/composables/useReveals.ts`. Everything is visible in the markup; `gsap.from` adds the hidden start state on the client, so a failed script or trigger never leaves content hidden. `data-reveal` on an element blurs and rises it at `top 88%`, every time it enters (it resets when fully out of view) (`data-delay` offsets it); `data-reveal="words"` splits a heading into words (stagger 0.07 s). Covered: the five section headings, the About text and avatar, each Built row, Now, the Writing slot and the Find me orbit. The triggers live in one `gsap.context`, reverted on unmount (which restores the heading text), so a route change leaves nothing behind. Inline styles are cleared after each reveal so no filter or layer stays on the page. The fall-in is described in `landing-page.md` section 7.
 - No marquee, no custom cursor and no extra parallax unless a later pass finds the page flat.
 

@@ -30,6 +30,7 @@ export function useHeroFall(
         // Back at the top: drop the resting blur(0px), which would keep the text on a filter layer.
         onReverseComplete: () => { text.value!.style.filter = '' },
         scrollTrigger: {
+          id: 'hero-fall',
           trigger: section.value,
           start: 'top top',
           end: () => `+=${innerHeight * 1.1}`,
