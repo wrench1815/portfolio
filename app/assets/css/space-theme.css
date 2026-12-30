@@ -1,0 +1,40 @@
+/* Aurora theme. Core four from the golden-ratio rule on teal #00C2A8 (hue 172):
+   accent = hue - 137.5deg, B 95%; light = S x 0.382, B 81%; dark = B x 0.382. Tertiary = hue + 137.5deg. */
+:root,
+.space {
+  --sp-main: #00c2a8;
+  --sp-main-hover: #00a892;
+  --sp-main-press: #008f7c;
+  --sp-accent: #f28b00;
+  --sp-accent-hover: #d17800;
+  --sp-tertiary: #f200cc;
+  --sp-tertiary-soft: #f26ddd;
+  --sp-danger: #f55045;
+  --sp-light: #80cfc4;
+  --sp-dark: #004a40;
+
+  --sp-bg: #051a17;
+  --sp-surface: #0d2b27;
+  --sp-raised: #1c3d39;
+  --sp-border: #2d524d;
+  --sp-text: #e6f5f3;
+  --sp-muted: #93b8b3;
+  --sp-disabled: #476662;
+  --sp-link: #00c2a8;
+
+  background: var(--sp-bg);
+  color: var(--sp-text);
+  color-scheme: dark;
+}
+:root[data-mode='light'],
+.space[data-mode='light'] {
+  --sp-bg: #ebfaf8;
+  --sp-surface: #f7fffe;
+  --sp-raised: #ffffff;
+  --sp-border: #b8e0db;
+  --sp-text: #002c27;
+  --sp-muted: #1f4d46;
+  --sp-disabled: #80a8a2;
+  --sp-link: #00806f;
+  color-scheme: light;
+}

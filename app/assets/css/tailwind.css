@@ -1,367 +1,133 @@
-@import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;500;600;700&family=Rubik:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap')
-layer(base);
-
 @import 'tailwindcss';
 @import 'tw-animate-css';
-@plugin 'daisyui';
+@import './space-theme.css';
 @plugin './inspira-plugin.mjs';
+@plugin '@tailwindcss/typography';
 
-/* Inspira components use `dark:`; follow the active daisyUI theme, not the OS. */
-@custom-variant dark (&:where([data-theme='nordDark'], [data-theme='nordDark'] *));
+/* Inspira components use `dark:`; follow the site mode switch, not the OS. */
+@custom-variant dark (&:where([data-mode='dark'], [data-mode='dark'] *));
 
-/*
-  Inspira (shadcn-style) token names -> daisyUI variables, so they follow theme switching.
-  primary / secondary / accent already exist in daisyUI and are intentionally not redefined.
-*/
+/* Inspira (shadcn-style) token names -> Aurora tokens. */
 @theme inline {
-  --color-background: var(--color-base-100);
-  --color-foreground: var(--color-base-content);
-  --color-card: var(--color-base-200);
-  --color-card-foreground: var(--color-base-content);
-  --color-popover: var(--color-base-100);
-  --color-popover-foreground: var(--color-base-content);
-  --color-muted: var(--color-base-300);
-  --color-muted-foreground: color-mix(
-    in oklab,
-    var(--color-base-content) 60%,
-    transparent
-  );
-  --color-primary-foreground: var(--color-primary-content);
-  --color-secondary-foreground: var(--color-secondary-content);
-  --color-accent-foreground: var(--color-accent-content);
-  --color-destructive: var(--color-error);
-  --color-border: var(--color-base-300);
-  --color-input: var(--color-base-300);
-  --color-ring: var(--color-primary);
+  --color-background: var(--sp-bg);
+  --color-foreground: var(--sp-text);
+  --color-card: var(--sp-surface);
+  --color-card-foreground: var(--sp-text);
+  --color-popover: var(--sp-surface);
+  --color-popover-foreground: var(--sp-text);
+  --color-muted: var(--sp-raised);
+  --color-muted-foreground: var(--sp-muted);
+  --color-primary: var(--sp-main);
+  --color-primary-foreground: var(--sp-bg);
+  --color-accent: var(--sp-accent);
+  --color-accent-foreground: var(--sp-bg);
+  --color-destructive: var(--sp-danger);
+  --color-border: var(--sp-border);
+  --color-input: var(--sp-border);
+  --color-ring: var(--sp-main);
 }
 
 @theme {
-  --default-font-family: 'Rubik', sans-serif;
-  --font-serif: 'Rubik', sans-serif;
-  --font-sans: 'Rubik', sans-serif;
+  --animate-orbit: orbit 40s linear infinite;
+  --animate-orbit-reverse: orbit 40s linear infinite reverse;
+  --animate-beam: beam 3.2s ease-in infinite;
+  --animate-blob: blob 9s ease-in-out infinite;
+  @keyframes orbit {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes blob {
+    0%,
+    100% {
+      border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%;
+    }
+    33% {
+      border-radius: 30% 60% 70% 40% / 50% 60% 30% 60%;
+    }
+    66% {
+      border-radius: 50% 50% 40% 60% / 40% 50% 60% 50%;
+    }
+  }
+  /* The dash starts before the path, runs to its end (the avatar), then rests. */
+  @keyframes beam {
+    0% {
+      stroke-dashoffset: 34;
+    }
+    60%,
+    100% {
+      stroke-dashoffset: -100;
+    }
+  }
+
+  --default-font-family: 'Hanken Grotesk', sans-serif;
+  --font-serif: 'Hanken Grotesk', sans-serif;
+  --font-sans: 'Hanken Grotesk', sans-serif;
+  --font-display: 'Unbounded', sans-serif;
   --default-mono-font-family: 'Fira Code', monospace;
   --font-mono: 'Fira Code', monospace;
-
-  /* custom colors */
-  --color-nord-blue: hsl(213, 32%, 52%);
-  --color-nord-frost: hsl(193, 43%, 67%);
-  --color-nord-green: hsl(92, 28%, 65%);
-  --color-nord-yellow: hsl(40, 71%, 73%);
-  --color-nord-red: hsl(354, 42%, 56%);
-  --color-nord-dark: hsl(220, 16%, 22%);
-  --color-nord-dark-surface: hsl(220, 17%, 26%);
-  --color-nord-dark-lighter: hsl(220, 16%, 36%);
-  --color-nord-light: hsl(218, 27%, 94%);
-  --color-nord-light-surface: hsl(0, 0%, 100%);
-  --color-nord-text-dark: hsl(218, 11%, 85%);
-  --color-nord-text-light: hsl(220, 16%, 22%);
 }
 
-@plugin "@tailwindcss/typography";
-
-@plugin "daisyui" {
-  themes: false;
+/* CLASSIC theme wipe (toggle-theme-classic.ts, not wired). The script redraws a squiggly outline every
+   frame: it clips the page (--theme-clip) and is stroked as the ring. --theme-r is the animated base radius. */
+@property --theme-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
 }
-
-@plugin "daisyui/theme" {
-  name: 'nordLight';
-  default: true;
-  prefersdark: false;
-  color-scheme: 'light';
-  --color-base-100: #eceff4;
-  --color-base-200: #e5e9f0;
-  --color-base-300: #d8dee9;
-  --color-base-content: #2e3440;
-  --color-primary: #5e81ac;
-  --color-primary-content: oklch(11.887% 0.015 254.027);
-  --color-secondary: #81a1c1;
-  --color-secondary-content: oklch(13.93% 0.011 248.687);
-  --color-accent: #88c0d0;
-  --color-accent-content: oklch(15.492% 0.012 217.469);
-  --color-neutral: #4c566a;
-  --color-neutral-content: oklch(89.925% 0.016 262.749);
-  --color-info: #88c0d0;
-  --color-info-content: oklch(13.841% 0.012 332.664);
-  --color-success: #a3be8c;
-  --color-success-content: oklch(15.365% 0.014 131.063);
-  --color-warning: #ebcb8b;
-  --color-warning-content: oklch(17.097% 0.017 84.093);
-  --color-error: #bf616a;
-  --color-error-content: oklch(12.122% 0.024 15.341);
-  --radius-selector: 1rem;
-  --radius-field: 0.25rem;
-  --radius-box: 0.5rem;
-  --size-selector: 0.25rem;
-  --size-field: 0.25rem;
-  --border: 1px;
-  --depth: 1;
-  --noise: 0;
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
-
-@plugin "daisyui/theme" {
-  name: 'nordDark';
-  --color-base-100: #2e3440;
-  --color-base-200: #3b4252;
-  --color-base-300: #434c5e;
-  --color-base-content: #eceff4;
-  --color-primary: #88c0d0;
-  --color-primary-content: oklch(11.887% 0.015 254.027);
-  --color-secondary: #81a1c1;
-  --color-secondary-content: oklch(13.93% 0.011 248.687);
-  --color-accent: #5e81ac;
-  --color-accent-content: oklch(15.492% 0.012 217.469);
-  --color-neutral: #3b4252;
-  --color-neutral-content: oklch(89.925% 0.016 262.749);
-  --color-info: #88c0d0;
-  --color-info-content: oklch(13.841% 0.012 332.664);
-  --color-success: #a3be8c;
-  --color-success-content: oklch(15.365% 0.014 131.063);
-  --color-warning: #ebcb8b;
-  --color-warning-content: oklch(17.097% 0.017 84.093);
-  --color-error: #bf616a;
-  --color-error-content: oklch(12.122% 0.024 15.341);
-  --radius-selector: 1rem;
-  --radius-field: 0.25rem;
-  --radius-box: 0.5rem;
-  --size-selector: 0.25rem;
-  --size-field: 0.25rem;
-  --border: 1px;
-  --depth: 1;
-  --noise: 0;
+/* Growing to light: the new page is clipped to the outline. Until the first frame is drawn, hold it
+   at a zero-size circle so it cannot flash over the old page. */
+html[data-theme-wipe='grow']::view-transition-new(root) {
+  clip-path: var(--theme-clip, circle(0px at var(--theme-x) var(--theme-y)));
 }
-
-/*
-  The default border color has changed to `currentColor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
-
-@utility link-slide-out-anim {
-  @apply inline-block relative after:content-[''] after:absolute after:w-full after:transform after:scale-x-0 after:h-0.5 after:bottom-0 after:left-0 after:bg-current after:origin-bottom-right after:transition-transform after:duration-300 after:ease-out hover:after:scale-x-100 hover:after:origin-bottom-left;
+/* Collapsing to dark: the old (light) page shrinks on top of the new one. */
+html[data-theme-wipe='collapse']::view-transition-old(root) {
+  z-index: 2;
+  clip-path: var(--theme-clip, none);
 }
-
-@utility link-slide-out-anim-neutral {
-  @apply link-slide-out-anim text-neutral after:bg-neutral;
-  @apply link-slide-out-anim text-neutral after:bg-neutral;
+.theme-ring {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  view-transition-name: theme-ring;
+  --theme-r: 0px;
 }
-
-@utility animate-slide-up {
-  animation: slideUp 0.8s ease-out;
+.theme-ring svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
-
-@utility animate-fade-in {
-  animation: fade-in 1s ease-out;
+/* Photon ring on the squiggly edge: a wide teal glow, a magenta halo and a hot orange core. */
+.theme-ring path {
+  fill: none;
+  stroke-linejoin: round;
 }
-
-@utility animate-glow {
-  animation: glow 2s ease-in-out infinite alternate;
+.theme-ring .glow {
+  stroke: color-mix(in srgb, var(--sp-main) 55%, transparent);
+  stroke-width: 34px;
+  filter: blur(14px);
 }
-
-@utility animate-float {
-  animation: float 6s ease-in-out infinite;
+.theme-ring .mid {
+  stroke: color-mix(in srgb, var(--sp-tertiary) 70%, transparent);
+  stroke-width: 9px;
+  filter: blur(3px);
 }
-
-@utility animate-slide-in-left {
-  animation: slideInFromLeft 1.2s ease-out;
+.theme-ring .core {
+  stroke: color-mix(in srgb, var(--sp-accent) 90%, white);
+  stroke-width: 3px;
 }
-
-@utility link-slide-out-anim-secondary {
-  @apply link-slide-out-anim text-secondary after:bg-secondary;
+::view-transition-group(theme-ring) {
+  animation: none;
 }
-
-@utility link-slide-out-anim-accent {
-  @apply link-slide-out-anim text-accent after:bg-accent;
+::view-transition-old(theme-ring) {
+  display: none;
 }
-
-@utility link-slide-out-anim-base-100 {
-  @apply link-slide-out-anim text-base-100 after:bg-base-100;
-}
-
-@utility link-slide-out-anim-info {
-  @apply link-slide-out-anim text-info after:bg-info;
-}
-
-@utility link-slide-out-anim-success {
-  @apply link-slide-out-anim text-success after:bg-success;
-}
-
-@utility link-slide-out-anim-warning {
-  @apply link-slide-out-anim text-warning after:bg-warning;
-}
-
-@utility link-slide-out-anim-error {
-  @apply link-slide-out-anim text-error after:bg-error;
-}
-
-@utility link-slide-out-anim-nord-frost {
-  @apply link-slide-out-anim text-nord-frost after:bg-nord-frost;
-}
-
-@utility link-no-slide-anim {
-  @apply after:content-none;
-}
-
-/** Horizontal band: same as Tailwind `container` + px-4 (nav, breadcrumb inner, etc.) */
-@utility blog-content-inner {
-  @apply container mx-auto w-full px-4;
-}
-
-/** Themes / theme / topic / post main column */
-@utility blog-content-shell {
-  @apply blog-content-inner py-20;
-}
-
-@layer utilities {
-  html {
-    --vh: calc(100vh / 100);
-  }
-}
-
-@layer base {
-  * {
-    @apply selection:bg-secondary! selection:text-secondary-content! transition-colors! duration-300;
-    /* opacity of elements foreced to 100% on selection */
-    ::selection {
-      opacity: 1 !important;
-    }
-  }
-
-  a {
-    @apply link-slide-out-anim no-underline;
-  }
-
-  /* scrollbar */
-  *::-webkit-scrollbar {
-    @apply w-2 bg-transparent;
-  }
-
-  *::-webkit-scrollbar:horizontal {
-    @apply h-2;
-  }
-
-  *::-webkit-scrollbar-track {
-    @apply rounded-xl;
-  }
-
-  *::-webkit-scrollbar-thumb {
-    @apply bg-neutral rounded-2xl;
-  }
-
-  *::-webkit-scrollbar-thumb:hover {
-    @apply bg-neutral;
-  }
-
-  *::-webkit-scrollbar-thumb:active {
-    @apply bg-neutral;
-  }
-
-  * {
-    scrollbar-gutter: unset;
-    scrollbar-color: hsl(var(--n)) transparent;
-  }
-
-  /* Additional animations for the new components */
-  @keyframes fade-in {
-    from {
-      opacity: 0;
-      transform: translateY(30px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  @keyframes glow {
-    0%,
-    100% {
-      box-shadow: 0 0 20px var(--color-primary);
-    }
-    50% {
-      box-shadow: 0 0 30px var(--color-primary);
-    }
-  }
-
-  @keyframes float {
-    0%,
-    100% {
-      transform: translateY(0px) rotate(0deg);
-    }
-    50% {
-      transform: translateY(-20px) rotate(2deg);
-    }
-  }
-
-  @keyframes slideUp {
-    from {
-      opacity: 0;
-      transform: translateY(30px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  @keyframes slideInFromLeft {
-    0% {
-      transform: perspective(1000px) rotateY(-90deg);
-    }
-    100% {
-      transform: perspective(1000px) rotateY(0deg);
-    }
-  }
-
-  .scroll-indicator {
-    animation: float 2s ease-in-out infinite;
-  }
-
-  /* Glass morphism effect */
-  .glass-morphism {
-    background: rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-  }
-
-  .dark .glass-morphism {
-    background: var(--color-base-200);
-    border: 1px solid var(--color-primary);
-  }
-
-  /* Particle effect */
-  .particle {
-    position: absolute;
-    width: 4px;
-    height: 4px;
-    background: var(--color-primary);
-    border-radius: 50%;
-    pointer-events: none;
-  }
-
-  /* Page transition effects */
-  .page-transition {
-    transition: all 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  }
-
-  .transition-container {
-    transform-style: preserve-3d;
-    perspective: 1000px;
-  }
-
-  .transition-element {
-    transform-origin: left center;
-    transition: transform 1.2s ease-out;
-  }
-
-  .transition-element.open {
-    animation: slideInFromLeft 1.2s ease-out;
-  }
-
-  .project-card:hover {
-    transform: perspective(1000px) rotateX(5deg) rotateY(5deg);
-    transition: all 0.4s ease;
-  }
+::view-transition-new(theme-ring) {
+  animation: none;
 }
