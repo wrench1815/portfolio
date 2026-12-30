@@ -481,8 +481,9 @@ onMounted(() => {
 
   const io = props.still
     ? undefined
-    : new IntersectionObserver(([entry]) => {
-        onScreen = !!entry?.isIntersecting
+    : new IntersectionObserver((entries) => {
+        // Last entry wins: pinning the hero reparents it, which can queue "out" then "in" in one batch.
+        onScreen = !!entries.at(-1)?.isIntersecting
         sync()
       })
   io?.observe(host)
