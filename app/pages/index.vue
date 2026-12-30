@@ -8,7 +8,8 @@ import {
   RiTwitterXFill,
 } from '@remixicon/vue'
 
-const { quality, ready } = useHeroSettings()
+const { settings, quality, ready } = useHeroSettings()
+const tagline = 'I build things: websites, games, the occasional AI experiment.'.split(' ')
 
 useSeoMeta({
   title: 'Websites, games and AI experiments',
@@ -62,6 +63,7 @@ const links = [
 <template>
   <div>
     <HeroSettings />
+    <HeroPull :enabled="settings.pull" />
     <main>
       <!-- 1. Horizon -->
       <section id="horizon" class="relative flex min-h-screen items-end overflow-hidden px-[6vw] pb-[12vh] pt-32">
@@ -75,13 +77,17 @@ const links = [
         >
           <HorizonHero v-if="ready && quality !== 'off'" :key="quality" :quality="quality" />
         </div>
-        <div class="relative max-w-5xl">
+        <div
+          class="relative max-w-5xl transition-[opacity,filter] duration-700"
+          :class="settings.hideText ? 'pointer-events-none opacity-0 blur-md' : ''"
+        >
           <HeroName class="block font-display text-[clamp(2.75rem,10vw,9rem)] font-extrabold leading-[0.95] tracking-tight" />
-          <p class="mt-8 max-w-xl text-lg text-muted-foreground sm:text-xl">
-            I build things: websites, games, the occasional AI experiment.
+          <p class="mt-8 max-w-xl text-lg text-muted-foreground sm:text-xl" :aria-label="tagline.join(' ')">
+            <span v-for="(w, i) in tagline" :key="i" data-pull aria-hidden="true" class="inline-block whitespace-pre">{{ w + ' ' }}</span>
           </p>
           <a
             href="#about"
+            data-pull
             class="mt-10 inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 font-semibold text-accent-foreground transition-colors hover:bg-[var(--sp-accent-hover)]"
           >
             Fall in

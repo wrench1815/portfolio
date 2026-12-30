@@ -1,4 +1,4 @@
-// Hero quality choice, saved in localStorage. 'off' shows the CSS poster only; 'auto' lets the
+// Hero settings, saved in localStorage. Quality: 'off' shows the CSS poster only; 'auto' lets the
 // frame-time probe pick (and only step down); the others pin a tier and skip the probe.
 export type HeroQuality = 'off' | 'auto' | 'low' | 'medium' | 'high'
 
@@ -10,24 +10,37 @@ export const HERO_QUALITIES: { id: HeroQuality; label: string; hint: string }[] 
   { id: 'high', label: 'High', hint: 'Full detail' },
 ]
 
-const KEY = 'hero-quality'
+interface HeroSettings {
+  quality: HeroQuality
+  hideText: boolean // fade the hero text out
+  pull: boolean // text is pulled into the hole
+}
+
+const KEY = 'hero-settings'
+const DEFAULTS: HeroSettings = { quality: 'auto', hideText: false, pull: false }
 
 export function useHeroSettings() {
-  const quality = useState<HeroQuality>('hero-quality', () => 'auto')
-  // false until the saved choice is read, so the hero never starts on the wrong setting.
-  const ready = useState('hero-quality-ready', () => false)
+  const settings = useState<HeroSettings>('hero-settings', () => ({ ...DEFAULTS }))
+  // false until the saved settings are read, so the hero never starts on the wrong quality.
+  const ready = useState('hero-settings-ready', () => false)
 
   onMounted(() => {
     if (ready.value) return
-    const saved = localStorage.getItem(KEY) as HeroQuality | null
-    if (saved && HERO_QUALITIES.some((q) => q.id === saved)) quality.value = saved
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}')
+      if (HERO_QUALITIES.some((q) => q.id === saved.quality)) settings.value.quality = saved.quality
+      settings.value.hideText = saved.hideText === true
+      settings.value.pull = saved.pull === true
+    } catch {
+      // corrupt value: keep defaults
+    }
     ready.value = true
   })
 
-  function setQuality(q: HeroQuality) {
-    quality.value = q
-    localStorage.setItem(KEY, q)
+  function update(patch: Partial<HeroSettings>) {
+    settings.value = { ...settings.value, ...patch }
+    localStorage.setItem(KEY, JSON.stringify(settings.value))
   }
 
-  return { quality, ready, setQuality }
+  return { settings, quality: computed(() => settings.value.quality), ready, update }
 }

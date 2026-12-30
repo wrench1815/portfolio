@@ -53,7 +53,10 @@ onBeforeUnmount(() => cleanup())
     <template v-for="(word, i) in words" :key="word">
       <br v-if="i" />
       <span aria-hidden="true">
-        <span v-for="(ch, j) in word" :key="j" data-letter class="inline-block will-change-transform">{{ ch }}</span>
+        <span v-for="(ch, j) in word" :key="j" data-letter class="inline-block will-change-transform">
+          <!-- Inner wrapper carries the pull transform, so it never fights the cursor lean. -->
+          <span data-pull class="inline-block">{{ ch }}</span>
+        </span>
       </span>
     </template>
   </h1>
