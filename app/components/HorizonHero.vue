@@ -421,7 +421,8 @@ onMounted(() => {
     if (performance.now() - t0 > STILL_MAX_MS) emit('off')
   }
   const sync = () => {
-    if (stilled) return
+    // Still mode draws one frame; tick() calls sync() after it, which must not start the loop.
+    if (stilled || props.still) return
     // Off-screen it still draws until the first frame is out, so the loading screen never waits on a
     // hero that is scrolled out of view (a reload keeps the old scroll position).
     const want = (onScreen || !announced) && !document.hidden

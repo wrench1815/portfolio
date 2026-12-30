@@ -193,8 +193,7 @@ useEventListener('keydown', (e: KeyboardEvent) => {
           </div>
         </div>
 
-        <!-- Not on touch devices: the theme switch is always instant there. -->
-        <div v-if="!touch" class="mt-1 border-t border-border pt-1">
+        <div class="mt-1 border-t border-border pt-1">
           <button
             type="button"
             :aria-expanded="animOpen"

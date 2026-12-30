@@ -3,7 +3,7 @@
 // Light/dark switch. The mode lives on <html data-mode>; a head script (nuxt.config.ts) restores the
 // saved choice before first paint. The change is an "event horizon" wipe: light spreads out of the
 // toggle, dark collapses back into it, with a glowing, squiggly edge. Needs the View Transitions API;
-// elsewhere, on touch devices and on machines that proved too slow for it, the mode just switches.
+// elsewhere and on machines that proved too slow for it, the mode just switches.
 // Wipe styles live in tailwind.css (.theme-ring, ::view-transition-*).
 const KEY = 'theme-mode'
 const SLOW_KEY = 'theme-wipe-slow' // set once the wipe stuttered here: every later toggle is instant
@@ -38,7 +38,6 @@ export function toggleThemeClassic(origin?: { x: number; y: number }) {
   }
 
   if (busy) return // a wipe is running; ignore the click
-  // Phones and tablets (touch is the primary input) switch instantly: the wipe stutters there.
   const wasSlow = () => {
     try {
       return localStorage.getItem(SLOW_KEY) === '1'
@@ -46,7 +45,7 @@ export function toggleThemeClassic(origin?: { x: number; y: number }) {
       return false
     }
   }
-  if (!origin || !document.startViewTransition || isTouch() || wasSlow()) return apply()
+  if (!origin || !document.startViewTransition || wasSlow()) return apply()
   busy = true
 
   const { x, y } = origin
