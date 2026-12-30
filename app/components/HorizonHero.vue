@@ -34,6 +34,10 @@ const props = withDefaults(
   { quality: 'auto', still: false },
 )
 const PINNED = { high: 0, medium: 1, low: 2 } as const
+const STILL_MAX_MS = 300 // Auto only: if even one frame takes this long, give up on the shader
+// Auto steps down high -> medium -> low -> still (one frame) -> off (the CSS poster, via this event).
+// `live`: the canvas is fully visible, so the poster behind it can stop (true), or it faded out (false).
+const emit = defineEmits<{ off: []; live: [boolean] }>()
 
 const canvas = ref<HTMLCanvasElement>()
 
@@ -332,23 +336,33 @@ onMounted(() => {
   }
 
   // Frame-time probe: average each window, step down a tier while it is too slow.
+  let stilled = false // Auto gave up animating and holds one frame
   let frames = 0
   let acc = 0
   let skip = 8
   const tick = (time: number, dtMs: number) => {
     if (skip > 0) {
       skip--
-    } else if (!pinned) {
+    } else if (!pinned && !stilled) {
       acc += dtMs
       if (++frames === WINDOW) {
-        if (acc / WINDOW > SLOW_MS && tier < TIERS.length - 1) {
-          tier++
-          applyTier()
-          skip = 8
+        if (acc / WINDOW > SLOW_MS) {
+          if (tier < TIERS.length - 1) {
+            tier++
+            applyTier()
+            skip = 8
+          } else {
+            toStill()
+          }
         }
         frames = 0
         acc = 0
       }
+    }
+    // Gyroscope stands in for the cursor on touch devices.
+    if (heroTilt.on) {
+      target.x = heroTilt.x
+      target.y = heroTilt.y
     }
     const k = 1 - Math.exp(-dtMs * 0.003)
     cur.x += (target.x - cur.x) * k
@@ -381,7 +395,21 @@ onMounted(() => {
   let onScreen = true
   // Still mode: one frame (the swarm is seeded spread out, so no warm-up), redrawn on resize only.
   const renderStill = () => tick(4, 16)
+  // Lowest tier is still too slow: stop the loop and hold one frame. If that frame is itself very
+  // slow, hand over to the poster.
+  const toStill = () => {
+    stilled = true
+    gsap.killTweensOf(u.uIntro)
+    gsap.ticker.remove(tick)
+    running = false
+    u.uIntro!.value = 1
+    const t0 = performance.now()
+    renderStill()
+    gl.finish()
+    if (performance.now() - t0 > STILL_MAX_MS) emit('off')
+  }
   const sync = () => {
+    if (stilled) return
     const want = onScreen && !document.hidden
     if (want && !running) {
       skip = 8
@@ -406,7 +434,7 @@ onMounted(() => {
     cssW = r.width
     cssH = r.height
     applyTier()
-    if (props.still) renderStill()
+    if (props.still || stilled) renderStill()
   })
   ro.observe(host)
 
@@ -416,12 +444,13 @@ onMounted(() => {
     gsap.ticker.remove(tick)
     running = false
     onScreen = false
+    emit('live', false)
     gsap.to(el, { opacity: 0, duration: 0.3 })
   }
   el.addEventListener('webglcontextlost', onLost)
 
   // Intro: the canvas fades over the poster while the hole opens up (uIntro drives disk, glow, sky, swarm).
-  gsap.to(el, { opacity: 1, duration: 1.4, ease: 'power1.out' })
+  gsap.to(el, { opacity: 1, duration: 1.4, ease: 'power1.out', onComplete: () => emit('live', true) })
   if (props.still) u.uIntro!.value = 1
   else gsap.to(u.uIntro!, { value: 1, duration: 3.4, ease: 'power2.out', delay: 0.2 })
 

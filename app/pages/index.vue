@@ -12,19 +12,62 @@ import { gsap } from 'gsap'
 
 const { settings, quality, ready } = useHeroSettings()
 const posterEl = ref<HTMLElement>()
+// Auto can drop all the way to the poster when even a single frame is too slow; reset on any change.
+const autoOff = ref(false)
+// True once the shader canvas fully covers the poster: the poster then stops animating and updating.
+const shaderLive = ref(false)
+watch(quality, () => {
+  autoOff.value = false
+  shaderLive.value = false
+})
 
-// Mouse parallax for the CSS poster (mouse only, like the shader's camera orbit). Writes --px/--py in -1..1.
+// Parallax for the CSS poster, like the shader's camera orbit: the mouse on desktop, the gyroscope
+// (heroTilt, utils/hero-tilt.ts) on touch. Writes --px/--py in -1..1.
 onMounted(() => {
   const el = posterEl.value
-  if (!el || !matchMedia('(pointer: fine)').matches) return
+  if (!el) return
   const qx = gsap.quickTo(el, '--px', { duration: 1.4, ease: 'power3.out' })
   const qy = gsap.quickTo(el, '--py', { duration: 1.4, ease: 'power3.out' })
+  // Any mouse or pen, whatever the device reports as its primary pointer (touch screens on laptops).
   const move = (e: PointerEvent) => {
+    if (e.pointerType === 'touch') return
     qx((e.clientX / window.innerWidth - 0.5) * 2)
     qy((e.clientY / window.innerHeight - 0.5) * 2)
   }
   window.addEventListener('pointermove', move, { passive: true })
   onBeforeUnmount(() => window.removeEventListener('pointermove', move))
+  // Phones and tablets only (touch is the primary input); touch-screen laptops keep the mouse.
+  if (matchMedia('(pointer: coarse)').matches) {
+    // Own smoothing instead of a tween per frame: no style writes once the value has settled, and
+    // none at all while the poster is off-screen or the tab is hidden.
+    let cx = 0
+    let cy = 0
+    let visible = true
+    const io = new IntersectionObserver(([e]) => (visible = !!e?.isIntersecting))
+    io.observe(el)
+    const follow = (_t: number, dtMs: number) => {
+      if (!heroTilt.on || !visible || shaderLive.value || document.hidden) return
+      const k = 1 - Math.exp(-dtMs * 0.004)
+      const nx = cx + (heroTilt.x - cx) * k
+      const ny = cy + (heroTilt.y - cy) * k
+      if (Math.abs(nx - cx) + Math.abs(ny - cy) < 0.002) return
+      cx = nx
+      cy = ny
+      el.style.setProperty('--px', cx.toFixed(3))
+      el.style.setProperty('--py', cy.toFixed(3))
+    }
+    gsap.ticker.add(follow)
+    onBeforeUnmount(() => {
+      gsap.ticker.remove(follow)
+      io.disconnect()
+    })
+    watch(
+      () => [ready.value, settings.value.tilt] as const,
+      ([r, t]) => (r && t ? startHeroTilt() : stopHeroTilt()),
+      { immediate: true },
+    )
+    onBeforeUnmount(stopHeroTilt)
+  }
 })
 const tagline = 'I build things: websites, games, the occasional AI experiment.'.split(' ')
 
@@ -80,6 +123,15 @@ const links = [
 <template>
   <div>
     <HeroSettings />
+    <button
+      v-if="tiltNeedsTap && settings.tilt"
+      type="button"
+      class="fixed left-4 top-4 z-[60] rounded-full border border-border bg-card/90 px-3 py-1.5 text-xs font-semibold text-foreground backdrop-blur"
+      @click.stop="enableHeroTilt()"
+    >
+      Tap to enable tilt
+    </button>
+    <HeroFps v-if="settings.fps" :mode="`${quality}${autoOff ? ' > off' : ''} · ${shaderLive ? 'shader' : 'poster'}`" />
     <HeroPull :enabled="settings.pull" />
     <main>
       <!-- 1. Horizon -->
@@ -92,16 +144,19 @@ const links = [
           ref="posterEl"
           data-hero-canvas
           class="hero-fallback absolute inset-0"
+          :class="{ 'poster-hidden': shaderLive }"
         >
-          <div class="poster-sky" aria-hidden="true" />
-          <div class="poster-nebula" aria-hidden="true" />
           <div class="poster-stars poster-stars-far" aria-hidden="true" />
           <div class="poster-stars poster-stars-near" aria-hidden="true" />
-          <div class="poster-rings poster-rings-a" aria-hidden="true" />
-          <div class="poster-rings poster-rings-b" aria-hidden="true" />
-          <div class="poster-disk" aria-hidden="true"><div class="poster-disk-spin" /></div>
-          <div class="poster-occlude" aria-hidden="true" />
-          <HorizonHero v-if="ready && quality !== 'off'" :key="quality" :quality="quality === 'still' ? 'auto' : quality" :still="quality === 'still'" />
+          <PosterRings />
+          <HorizonHero
+            v-if="ready && quality !== 'off' && !autoOff"
+            :key="quality"
+            :quality="quality === 'still' ? 'auto' : quality"
+            :still="quality === 'still'"
+            @off="((autoOff = true), (shaderLive = false))"
+            @live="shaderLive = $event"
+          />
         </div>
         <div
           class="relative max-w-5xl transition-[opacity,filter] duration-700"
@@ -293,47 +348,35 @@ const links = [
 .hero-fallback {
   --hole-x: 72%;
   --hole-y: 42%;
+  --hx: 0.72;
+  --hy: 0.42;
   --px: 0;
   --py: 0;
-  background: var(--sp-bg);
-}
-.hero-fallback::before,
-.poster-sky,
-.poster-nebula,
-.poster-stars,
-.poster-rings,
-.poster-disk,
-.poster-disk-spin,
-.poster-occlude {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-/* Layers that move with the mouse bleed past the edges so translation never shows a seam. */
-.poster-sky,
-.poster-stars {
-  inset: -30px;
-}
-/* Shadow and the solid photon ring. */
-.hero-fallback::before {
-  content: '';
-  background: radial-gradient(circle at var(--hole-x) var(--hole-y), #000 0 10.7%, transparent 10.8%, rgb(255 244 224 / 1) 10.8%, rgb(255 244 224 / 1) 11.3%, transparent 11.31%);
-}
-.poster-sky {
+  /* Same size as the shader's hole: HorizonHero sizes it from min(0.44 * height, 0.98 * distance to the nearer
+     side). Everything around the hole is sized from --fv, derived from that, in container units, so it is
+     right on the first paint (no script) and the poster and the shader swap without a size jump. Unregistered
+     custom properties resolve where they are used, so only descendants may use them. */
+  container-type: size;
+  --rs: min(44cqh, 98cqw * min(var(--hx), 1 - var(--hx)));
+  --fv: calc(var(--rs) * 2.81);
+  /* Static scenery in one layer (haze, sky, base colour): fewer full-screen
+     layers to composite on phones. */
   background:
     radial-gradient(ellipse 22% 9% at 18% 78%, rgb(0 194 168 / 0.2), transparent 70%),
     radial-gradient(ellipse 26% 10% at 38% 62%, rgb(242 0 204 / 0.11), transparent 70%),
     radial-gradient(ellipse 30% 11% at 56% 46%, rgb(0 194 168 / 0.22), transparent 70%),
     radial-gradient(ellipse 24% 9% at 76% 30%, rgb(242 139 0 / 0.1), transparent 70%),
-    radial-gradient(ellipse 26% 10% at 92% 16%, rgb(0 194 168 / 0.18), transparent 70%);
-  transform: translate(calc(var(--px) * -3px), calc(var(--py) * -3px));
+    radial-gradient(ellipse 26% 10% at 92% 16%, rgb(0 194 168 / 0.18), transparent 70%),
+    var(--sp-bg);
 }
-/* Teal haze around the hole with faint dark ripple bands, like the shader's lensed sky. */
-.poster-nebula {
-  background:
-    repeating-radial-gradient(circle at var(--hole-x) var(--hole-y), transparent 0 3%, rgb(0 0 0 / 0.07) 3% 5.5%),
-    radial-gradient(circle at var(--hole-x) var(--hole-y), rgb(0 194 168 / 0.42) 11%, rgb(0 194 168 / 0.22) 20%, rgb(0 194 168 / 0.08) 38%, transparent 58%);
-  mask-image: radial-gradient(circle at var(--hole-x) var(--hole-y), transparent 0 10.8%, #000 11.5%, #000 24%, transparent 58%);
+.poster-stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/* Layers that move with the mouse bleed past the edges so translation never shows a seam. */
+.poster-stars {
+  inset: -30px;
 }
 .poster-stars-far {
   background:
@@ -365,6 +408,7 @@ const links = [
     radial-gradient(1px 1px at 90px 77px, rgb(255 190 240 / 0.33), transparent);
   background-size: 260px 300px;
   transform: translate(calc(var(--px) * -6px), calc(var(--py) * -6px));
+  will-change: transform;
 }
 .poster-stars-near {
   background:
@@ -384,52 +428,18 @@ const links = [
     radial-gradient(2px 2px at 270px 185px, rgb(255 190 240 / 0.74), transparent);
   background-size: 420px 380px;
   transform: translate(calc(var(--px) * -16px), calc(var(--py) * -14px));
+  will-change: transform;
 }
-/* Concentric rings, solid, with stroke thickness varying around each: the outer edge is cut by a
-   circle shifted off-centre (the mask), so the thick side shows the spin. Opposite directions, compositor-only. */
-.poster-rings {
-  transform-origin: var(--hole-x) var(--hole-y);
-}
-.poster-rings-a {
-  background: radial-gradient(circle at var(--hole-x) var(--hole-y), transparent 0, transparent 12.60%, rgb(255 170 70 / 0.95) 12.60%, rgb(255 170 70 / 0.95) 13.85%, transparent 13.85%, transparent 14.60%, rgb(242 120 40 / 0.85) 14.60%, rgb(242 120 40 / 0.85) 15.85%, transparent 15.85%, transparent 17.00%, rgb(242 0 204 / 0.7) 17.00%, rgb(242 0 204 / 0.7) 18.25%, transparent 18.25%);
-  mask-image: radial-gradient(circle at calc(var(--hole-x) + 0.35%) calc(var(--hole-y) + 0%), #000 13.15%, transparent 13.15%, transparent 13.85%, #000 13.85%, #000 15.15%, transparent 15.15%, transparent 15.85%, #000 15.85%, #000 17.55%, transparent 17.55%, transparent 18.25%, #000 18.25%);
-  animation: poster-spin 70s linear infinite;
-}
-.poster-rings-b {
-  background: radial-gradient(circle at var(--hole-x) var(--hole-y), transparent 0, transparent 19.80%, rgb(242 0 204 / 0.45) 19.80%, rgb(242 0 204 / 0.45) 20.95%, transparent 20.95%, transparent 23.00%, rgb(0 194 168 / 0.4) 23.00%, rgb(0 194 168 / 0.4) 24.15%, transparent 24.15%, transparent 26.80%, rgb(0 194 168 / 0.25) 26.80%, rgb(0 194 168 / 0.25) 27.95%, transparent 27.95%);
-  mask-image: radial-gradient(circle at calc(var(--hole-x) + 0%) calc(var(--hole-y) + 0.55%), #000 20.25%, transparent 20.25%, transparent 20.95%, #000 20.95%, #000 23.45%, transparent 23.45%, transparent 24.15%, #000 24.15%, #000 27.25%, transparent 27.25%, transparent 27.95%, #000 27.95%);
-  animation: poster-spin 110s linear infinite reverse;
-}
-@keyframes poster-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-/* Tilted disk: the wrapper tilts and squashes, the inner layer spins, so the thick and thin sides orbit along the ellipse. */
-.poster-disk {
-  mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.45), #000 var(--hole-x), rgb(0 0 0 / 0.8));
-  transform-origin: var(--hole-x) var(--hole-y);
-  transform: rotate(calc(-7deg + var(--px) * 3deg)) scaleY(calc(0.15 - var(--py) * 0.05));
-}
-/* The cursor opens and rolls the disk, like the shader's orbit. */
-.poster-disk-spin {
-  background: radial-gradient(circle at var(--hole-x) var(--hole-y), transparent 0, transparent 12.00%, rgb(255 244 224 / 1) 12.00%, rgb(255 244 224 / 1) 13.80%, transparent 13.80%, transparent 14.60%, rgb(255 190 100 / 1) 14.60%, rgb(255 190 100 / 1) 16.40%, transparent 16.40%, transparent 17.60%, rgb(255 150 60 / 0.9) 17.60%, rgb(255 150 60 / 0.9) 19.40%, transparent 19.40%, transparent 21.00%, rgb(242 0 204 / 0.75) 21.00%, rgb(242 0 204 / 0.75) 22.80%, transparent 22.80%, transparent 25.00%, rgb(242 0 204 / 0.5) 25.00%, rgb(242 0 204 / 0.5) 26.80%, transparent 26.80%, transparent 29.50%, rgb(0 194 168 / 0.4) 29.50%, rgb(0 194 168 / 0.4) 31.30%, transparent 31.30%);
-  mask-image: radial-gradient(circle at calc(var(--hole-x) + 0.5%) calc(var(--hole-y) + 0%), #000 12.90%, transparent 12.90%, transparent 13.80%, #000 13.80%, #000 15.50%, transparent 15.50%, transparent 16.40%, #000 16.40%, #000 18.50%, transparent 18.50%, transparent 19.40%, #000 19.40%, #000 21.90%, transparent 21.90%, transparent 22.80%, #000 22.80%, #000 25.90%, transparent 25.90%, transparent 26.80%, #000 26.80%, #000 30.40%, transparent 30.40%, transparent 31.30%, #000 31.30%);
-  transform-origin: var(--hole-x) var(--hole-y);
-  animation: poster-spin 45s linear infinite;
-}
-/* The far half of the disk passes behind the hole: cover the upper half of the shadow (along the
-   disk's tilt) so only the front half shows across it. */
-.poster-occlude {
-  background: radial-gradient(circle at var(--hole-x) var(--hole-y), #000 0 10.7%, transparent 10.8%);
-  mask-image: linear-gradient(180deg, #000 var(--hole-y), transparent var(--hole-y));
-  transform-origin: var(--hole-x) var(--hole-y);
-  transform: rotate(calc(-7deg + var(--px) * 3deg));
+/* Once the shader fully covers the poster, drop it from rendering (no animations, no compositing). */
+.poster-hidden > :not(canvas) {
+  display: none;
 }
 @media (max-width: 1023px) {
   .hero-fallback {
     --hole-x: 50%;
     --hole-y: 30%;
+    --hx: 0.5;
+    --hy: 0.3;
   }
 }
 </style>

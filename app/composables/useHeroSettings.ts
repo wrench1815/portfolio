@@ -1,6 +1,6 @@
 // Hero settings, saved in localStorage. Quality, lightest first: 'off' is the CSS poster (no WebGL);
 // 'still' renders one shader frame and stops; 'auto' lets the frame-time probe pick (and only step
-// down); low/medium/high pin a tier and skip the probe.
+// down through the tiers, then to still, then to off); low/medium/high pin a tier and skip the probe.
 export type HeroQuality = 'off' | 'still' | 'auto' | 'low' | 'medium' | 'high'
 
 export const HERO_MODES: { id: HeroQuality; label: string; hint: string }[] = [
@@ -22,10 +22,12 @@ interface HeroSettings {
   quality: HeroQuality
   hideText: boolean // fade the hero text out
   pull: boolean // text is pulled into the hole
+  tilt: boolean // touch devices: the gyroscope replaces the cursor
+  fps: boolean // debug: show the frame-time readout
 }
 
 const KEY = 'hero-settings'
-const DEFAULTS: HeroSettings = { quality: 'auto', hideText: false, pull: false }
+const DEFAULTS: HeroSettings = { quality: 'auto', hideText: false, pull: false, tilt: true, fps: false }
 
 export function useHeroSettings() {
   const settings = useState<HeroSettings>('hero-settings', () => ({ ...DEFAULTS }))
@@ -39,6 +41,8 @@ export function useHeroSettings() {
       if (HERO_QUALITIES.some((q) => q.id === saved.quality)) settings.value.quality = saved.quality
       settings.value.hideText = saved.hideText === true
       settings.value.pull = saved.pull === true
+      settings.value.tilt = saved.tilt !== false
+      settings.value.fps = saved.fps === true
     } catch {
       // corrupt value: keep defaults
     }
@@ -47,7 +51,11 @@ export function useHeroSettings() {
 
   function update(patch: Partial<HeroSettings>) {
     settings.value = { ...settings.value, ...patch }
-    localStorage.setItem(KEY, JSON.stringify(settings.value))
+    try {
+      localStorage.setItem(KEY, JSON.stringify(settings.value))
+    } catch {
+      // storage blocked (private mode): the setting still applies for this visit
+    }
   }
 
   return { settings, quality: computed(() => settings.value.quality), ready, update }

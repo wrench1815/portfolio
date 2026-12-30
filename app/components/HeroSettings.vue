@@ -10,6 +10,9 @@ const toggles = [
 ] as const
 
 const open = ref(false)
+// Tilt only makes sense on a touch device; decided after mount so SSR and hydration agree.
+const touch = ref(false)
+onMounted(() => (touch.value = matchMedia('(pointer: coarse)').matches))
 // "Fixed quality" accordion: starts open when a fixed tier is the saved choice.
 const fixedOpen = ref(false)
 const fixedActive = computed(() => HERO_FIXED.find((q) => q.id === settings.value.quality))
@@ -101,6 +104,25 @@ useEventListener('keydown', (e: KeyboardEvent) => {
           </li>
         </ul>
 
+        <template v-if="touch">
+          <p class="mt-1 border-t border-border px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Motion</p>
+          <button
+            type="button"
+            role="switch"
+            :aria-checked="settings.tilt"
+            class="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-card"
+            @click="update({ tilt: !settings.tilt })"
+          >
+            <span>
+              <span class="block text-sm font-semibold">Tilt to look</span>
+              <span class="block text-xs text-muted-foreground">Move your phone to look around</span>
+            </span>
+            <span class="relative h-5 w-9 shrink-0 rounded-full border border-border transition-colors" :class="settings.tilt ? 'bg-[var(--sp-main)]' : 'bg-card'">
+              <span class="absolute left-0.5 top-0.5 size-3.5 rounded-full bg-foreground transition-transform" :class="settings.tilt ? 'translate-x-4' : ''" />
+            </span>
+          </button>
+        </template>
+
         <p class="mt-1 border-t border-border px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Hero text</p>
         <ul>
           <li v-for="t in toggles" :key="t.key">
@@ -127,6 +149,23 @@ useEventListener('keydown', (e: KeyboardEvent) => {
             </button>
           </li>
         </ul>
+
+        <p class="mt-1 border-t border-border px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Debug</p>
+        <button
+          type="button"
+          role="switch"
+          :aria-checked="settings.fps"
+          class="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-card"
+          @click="update({ fps: !settings.fps })"
+        >
+          <span>
+            <span class="block text-sm font-semibold">Show FPS</span>
+            <span class="block text-xs text-muted-foreground">Frame time and current mode</span>
+          </span>
+          <span class="relative h-5 w-9 shrink-0 rounded-full border border-border transition-colors" :class="settings.fps ? 'bg-[var(--sp-main)]' : 'bg-card'">
+            <span class="absolute left-0.5 top-0.5 size-3.5 rounded-full bg-foreground transition-transform" :class="settings.fps ? 'translate-x-4' : ''" />
+          </span>
+        </button>
       </div>
     </Transition>
   </div>
