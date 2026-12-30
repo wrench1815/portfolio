@@ -68,8 +68,8 @@
   --font-mono: 'Fira Code', monospace;
 }
 
-/* Theme wipe (app/utils/toggle-theme.ts). The script redraws a squiggly outline every frame: it clips
-   the page (--theme-clip) and is stroked as the ring. --theme-r is the animated base radius. */
+/* CLASSIC theme wipe (toggle-theme-classic.ts, not wired). The script redraws a squiggly outline every
+   frame: it clips the page (--theme-clip) and is stroked as the ring. --theme-r is the animated base radius. */
 @property --theme-r {
   syntax: '<length>';
   inherits: false;

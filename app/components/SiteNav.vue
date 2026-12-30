@@ -23,6 +23,7 @@ const activeId = useActiveSection(['horizon', ...items.map((i) => i.id)])
 </script>
 
 <template>
+  <ControlsHub />
   <ThemeToggle />
 
   <!-- Desktop: floating pill, top centre -->

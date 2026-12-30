@@ -18,15 +18,26 @@ export const HERO_FIXED: { id: HeroQuality; label: string; hint: string }[] = [
 
 export const HERO_QUALITIES = [...HERO_MODES, ...HERO_FIXED]
 
+// How the light/dark switch animates. 'jump' is utils/toggle-theme.ts, 'ring' is the squiggly wipe in
+// utils/toggle-theme-classic.ts, 'instant' is no animation. Touch devices always switch instantly.
+export type ThemeAnim = 'jump' | 'ring' | 'instant'
+
+export const THEME_ANIMS: { id: ThemeAnim; label: string; hint: string }[] = [
+  { id: 'jump', label: 'Hyperspace jump', hint: 'Stars streak into the toggle' },
+  { id: 'ring', label: 'Ring wipe', hint: 'A glowing ring sweeps across' },
+  { id: 'instant', label: 'Instant', hint: 'No animation' },
+]
+
 interface HeroSettings {
   quality: HeroQuality
   hideText: boolean // fade the hero text out
   pull: boolean // text is pulled into the hole
   tilt: boolean // touch devices: the gyroscope replaces the cursor
+  themeAnim: ThemeAnim // how the light/dark switch animates (not hero related, but saved with these)
 }
 
 const KEY = 'hero-settings'
-const DEFAULTS: HeroSettings = { quality: 'auto', hideText: false, pull: false, tilt: true }
+const DEFAULTS: HeroSettings = { quality: 'auto', hideText: false, pull: false, tilt: true, themeAnim: 'jump' }
 
 export function useHeroSettings() {
   const settings = useState<HeroSettings>('hero-settings', () => ({ ...DEFAULTS }))
@@ -41,6 +52,7 @@ export function useHeroSettings() {
       settings.value.hideText = saved.hideText === true
       settings.value.pull = saved.pull === true
       settings.value.tilt = saved.tilt !== false
+      if (THEME_ANIMS.some((a) => a.id === saved.themeAnim)) settings.value.themeAnim = saved.themeAnim
     } catch {
       // corrupt value: keep defaults
     }

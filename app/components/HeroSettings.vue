@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { RiArrowDownSLine, RiCheckLine, RiEqualizerLine } from '@remixicon/vue'
+import { RiArrowDownSLine, RiCheckLine, RiEqualizerFill } from '@remixicon/vue'
 import { onClickOutside, useEventListener } from '@vueuse/core'
 
 // Floating settings button, top right. Hero quality and text options.
@@ -10,6 +10,9 @@ const toggles = [
 ] as const
 
 const open = ref(false)
+// The button is tucked away until the corner hub is opened; collapsing the hub closes the panel too.
+const hub = useControlsHub()
+watch(hub, (h) => { if (!h) open.value = false })
 // Tilt only makes sense on a touch device; decided after mount so SSR and hydration agree.
 const touch = ref(false)
 onMounted(() => (touch.value = isTouch()))
@@ -21,6 +24,14 @@ watch(() => settings.value.quality, (q) => { if (HERO_FIXED.some((f) => f.id ===
 const textActive = computed(() => toggles.filter((t) => settings.value[t.key]).map((t) => t.label).join(', '))
 const textOpen = ref(false)
 watch(textActive, (a) => { if (a) textOpen.value = true }, { immediate: true })
+// "Theme animation" accordion: starts open when the saved choice is not the default.
+const animOpen = ref(false)
+const animActive = computed(() => THEME_ANIMS.find((a) => a.id === settings.value.themeAnim)!)
+watch(() => settings.value.themeAnim, (a) => { if (a !== 'jump') animOpen.value = true }, { immediate: true })
+function pickAnim(id: ThemeAnim) {
+  update({ themeAnim: id })
+  if (id !== 'instant') resetThemeWipeSlow()
+}
 const root = ref<HTMLElement>()
 onClickOutside(root, () => (open.value = false))
 useEventListener('keydown', (e: KeyboardEvent) => {
@@ -29,34 +40,42 @@ useEventListener('keydown', (e: KeyboardEvent) => {
 </script>
 
 <template>
-  <div ref="root" class="fixed right-[4.75rem] top-4 z-50">
+  <div
+    ref="root"
+    data-hub
+    :inert="!hub"
+    class="fixed right-4 top-[8rem] z-50 transition duration-300 ease-out"
+    :class="hub ? '' : 'pointer-events-none -translate-y-28 scale-50 opacity-0'"
+    :style="hub ? { transitionDelay: '70ms' } : {}"
+  >
     <button
       type="button"
       aria-label="Settings"
       :aria-expanded="open"
-      class="grid size-11 place-items-center rounded-full border border-border bg-background/60 text-muted-foreground backdrop-blur-md transition-colors hover:text-foreground"
-      :class="open ? 'text-foreground' : ''"
+      class="grid size-11 place-items-center rounded-full border border-border bg-background/60 backdrop-blur-md transition-colors hover:text-foreground"
+      :class="open ? 'text-foreground' : 'text-muted-foreground'"
       @click="open = !open"
     >
-      <RiEqualizerLine class="size-5 transition-transform duration-300" :class="open ? 'rotate-90' : ''" />
+      <RiEqualizerFill class="size-5 transition-transform duration-300" :class="open ? 'rotate-90' : ''" />
     </button>
 
     <Transition
       enter-active-class="transition duration-200 ease-out"
-      enter-from-class="translate-y-1 scale-95 opacity-0"
+      enter-from-class="translate-x-1 scale-95 opacity-0"
       leave-active-class="transition duration-150 ease-in"
-      leave-to-class="translate-y-1 scale-95 opacity-0"
+      leave-to-class="translate-x-1 scale-95 opacity-0"
     >
+      <!-- Opens to the left of the button, top aligned with it (the button sits third in the corner column). -->
       <div
         v-if="open"
         role="dialog"
         aria-label="Settings"
-        class="absolute right-0 top-14 w-64 origin-top-right rounded-2xl border border-border bg-background/80 backdrop-blur-md"
+        class="absolute right-full top-0 mr-3 w-64 origin-top-right rounded-2xl border border-border bg-background/80 backdrop-blur-md"
       >
         <!-- Scroll area is inset from the rounded shell so the bar stays clear of the corners. -->
         <div
           data-lenis-prevent
-          class="settings-scroll my-3 mr-1.5 max-h-[calc(100dvh-12.25rem)] md:max-h-[calc(100dvh-7.25rem)] overflow-y-auto overscroll-contain pl-2 pr-1"
+          class="settings-scroll my-3 mr-1.5 max-h-[calc(100dvh-15.75rem)] md:max-h-[calc(100dvh-10.75rem)] overflow-y-auto overscroll-contain pl-2 pr-1"
         >
         <p class="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Black hole quality</p>
         <ul role="radiogroup" aria-label="Black hole quality">
@@ -168,6 +187,42 @@ useEventListener('keydown', (e: KeyboardEvent) => {
                       :class="settings[t.key] ? 'translate-x-4' : ''"
                     />
                   </span>
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Not on touch devices: the theme switch is always instant there. -->
+        <div v-if="!touch" class="mt-1 border-t border-border pt-1">
+          <button
+            type="button"
+            :aria-expanded="animOpen"
+            class="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-card"
+            @click="animOpen = !animOpen"
+          >
+            <span>
+              <span class="block text-sm font-semibold">Theme animation</span>
+              <span class="block text-xs text-muted-foreground">{{ animActive.label }}</span>
+            </span>
+            <RiArrowDownSLine class="size-4 shrink-0 text-muted-foreground transition-transform duration-200" :class="animOpen ? 'rotate-180' : ''" />
+          </button>
+          <div class="grid transition-[grid-template-rows] duration-200" :class="animOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'">
+            <ul role="radiogroup" aria-label="Theme animation" class="overflow-hidden" :inert="!animOpen">
+              <li v-for="a in THEME_ANIMS" :key="a.id">
+                <button
+                  type="button"
+                  role="radio"
+                  :aria-checked="settings.themeAnim === a.id"
+                  class="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-card"
+                  :class="settings.themeAnim === a.id ? 'bg-card' : ''"
+                  @click="pickAnim(a.id)"
+                >
+                  <span>
+                    <span class="block text-sm font-semibold">{{ a.label }}</span>
+                    <span class="block text-xs text-muted-foreground">{{ a.hint }}</span>
+                  </span>
+                  <RiCheckLine v-if="settings.themeAnim === a.id" class="size-4 shrink-0 text-[var(--sp-tertiary)]" />
                 </button>
               </li>
             </ul>

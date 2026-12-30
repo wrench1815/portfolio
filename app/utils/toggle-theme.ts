@@ -1,28 +1,93 @@
 // Light/dark switch. The mode lives on <html data-mode>; a head script (nuxt.config.ts) restores the
-// saved choice before first paint. The change is an "event horizon" wipe: light spreads out of the
-// toggle, dark collapses back into it, with a glowing, squiggly edge. Needs the View Transitions API;
-// elsewhere, on touch devices and on machines that proved too slow for it, the mode just switches.
-// Wipe styles live in tailwind.css (.theme-ring, ::view-transition-*).
+// saved choice before first paint. The change is a hyperspace jump: stars fall into the toggle and
+// stretch into streaks while the page darkens, a flash covers the mode flip, then they burst back out
+// and thin to dots, revealing the new theme. The tunnel is one `ogl` fragment shader (shaders/warp-jump.ts)
+// on a transparent canvas over the page; this file builds it once (warmThemeWipe, called on idle by
+// ThemeToggle), drives its uniforms from a timeline and flips the mode under the flash.
+// Until the canvas is ready, on touch devices, without WebGL2 and on machines that proved too slow, the
+// mode just switches.
+// The earlier squiggly-edge version is kept, unused, in toggle-theme-classic.ts.
+import type { Mesh, Renderer } from 'ogl'
+
 const KEY = 'theme-mode'
 const SLOW_KEY = 'theme-wipe-slow' // set once the wipe stuttered here: every later toggle is instant
-const DURATION = 1000
-const POINTS = 160 // polygon resolution of the edge
-const WAVE = 38 // peak wobble of the edge, px
-// Slow-machine probe: ignore the first frames (building the snapshot always hitches), then take the median
-// of the next ones, so a single hitch cannot trip it. Short enough to finish inside the wipe even at
-// 10 fps. Above SLOW_MS per frame (about 25 fps) the wipe is cut short and never offered again.
+const SUCK = 720 // ms: the jump charges, stars fall in
+const HOLD = 90 // ms: flash at full warp; the mode flips here
+const EXIT = 950 // ms: stars burst out and thin to dots
+const MAX_DPR = 1.5
+// Slow-machine probe: ignore the first frames (the first pass always hitches), then take the median of
+// the next ones, so a single hitch cannot trip it. Above SLOW_MS per frame (about 25 fps) the wipe is
+// cut short and never offered again.
 const PROBE_SKIP = 3
 const PROBE_FRAMES = 7
 const SLOW_MS = 40
 
+interface Gfx {
+  canvas: HTMLCanvasElement
+  renderer: Renderer
+  mesh: Mesh
+  u: Record<'uRes' | 'uOrigin' | 'uTravel' | 'uDir' | 'uWarp' | 'uCover' | 'uFlash', { value: number | number[] }>
+}
+
+let gfx: Gfx | null = null
+let warming = false
 let busy = false
 
-// Radius of the edge at angle a: the base radius plus a few drifting sine waves. The wobble grows
-// with the radius so the wipe starts and ends as a clean point.
-function edgeRadius(r: number, a: number, t: number) {
-  const amp = Math.min(WAVE, r * 0.2)
-  const w = 0.55 * Math.sin(7 * a + 4 * t) + 0.3 * Math.sin(13 * a - 5 * t + 1.7) + 0.15 * Math.sin(23 * a + 7 * t)
-  return Math.max(0, r + amp * w)
+const wasSlow = () => {
+  try {
+    return localStorage.getItem(SLOW_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+// Picking an animation in the settings is an explicit retry: forget that this machine was too slow.
+export const resetThemeWipeSlow = () => {
+  try {
+    localStorage.removeItem(SLOW_KEY)
+  } catch {}
+}
+
+const smooth = (a: number, b: number, v: number) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)))
+  return t * t * (3 - 2 * t)
+}
+
+// Builds the overlay canvas and compiles the shader ahead of the first toggle, so it never hitches.
+export async function warmThemeWipe() {
+  if (gfx || warming || isTouch() || wasSlow()) return
+  warming = true
+  try {
+    const [{ Renderer, Program, Mesh, Triangle }, { quadVertex }, { warpFragment }] = await Promise.all([
+      import('ogl'),
+      import('~/shaders/horizon'),
+      import('~/shaders/warp-jump'),
+    ])
+    const canvas = document.createElement('canvas')
+    canvas.setAttribute('aria-hidden', 'true')
+    canvas.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483000;pointer-events:none;display:none'
+    const renderer = new Renderer({ canvas, webgl: 2, alpha: true, premultipliedAlpha: true, antialias: false, depth: false })
+    if (!renderer.isWebgl2) return
+    const u = {
+      uRes: { value: [1, 1] },
+      uOrigin: { value: [0, 0] },
+      uTravel: { value: 0 },
+      uDir: { value: -1 },
+      uWarp: { value: 0 },
+      uCover: { value: 0 },
+      uFlash: { value: 0 },
+    }
+    const program = new Program(renderer.gl, { vertex: quadVertex, fragment: warpFragment, uniforms: u, depthTest: false, depthWrite: false })
+    const mesh = new Mesh(renderer.gl, { geometry: new Triangle(renderer.gl), program, frustumCulled: false })
+    renderer.setSize(1, 1)
+    renderer.render({ scene: mesh }) // compiles the program now
+    document.body.append(canvas)
+    gfx = { canvas, renderer, mesh, u }
+  } catch {
+    // no WebGL2 or the shader failed: the switch stays instant
+  } finally {
+    warming = false
+  }
 }
 
 export function toggleTheme(origin?: { x: number; y: number }) {
@@ -37,102 +102,81 @@ export function toggleTheme(origin?: { x: number; y: number }) {
 
   if (busy) return // a wipe is running; ignore the click
   // Phones and tablets (touch is the primary input) switch instantly: the wipe stutters there.
-  const wasSlow = () => {
-    try {
-      return localStorage.getItem(SLOW_KEY) === '1'
-    } catch {
-      return false
-    }
-  }
-  if (!origin || !document.startViewTransition || isTouch() || wasSlow()) return apply()
+  if (!origin || !gfx || isTouch() || wasSlow()) return apply()
   busy = true
 
-  const { x, y } = origin
-  // Farthest corner from the origin, plus the wobble: the radius at which the edge covers the viewport.
-  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + WAVE * 1.1
-  const grow = next === 'light'
-  const NS = 'http://www.w3.org/2000/svg'
-  const ring = document.createElement('div')
-  ring.className = 'theme-ring'
-  const svg = document.createElementNS(NS, 'svg')
-  const paths = ['glow', 'mid', 'core'].map((cls) => {
-    const p = document.createElementNS(NS, 'path')
-    p.setAttribute('class', cls)
-    svg.append(p)
-    return p
-  })
-  ring.append(svg)
+  const { canvas, renderer, mesh, u } = gfx
+  const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR)
+  const w = innerWidth
+  const h = innerHeight
+  renderer.dpr = dpr
+  renderer.setSize(w, h)
+  u.uRes.value = [w * dpr, h * dpr]
+  u.uOrigin.value = [origin.x * dpr, (h - origin.y) * dpr]
+  u.uTravel.value = 0
+  canvas.style.display = 'block'
 
-  // Read by the CSS that holds the new page at a zero-size circle until the first frame is drawn.
-  root.style.setProperty('--theme-x', `${x}px`)
-  root.style.setProperty('--theme-y', `${y}px`)
-  root.dataset.themeWipe = grow ? 'grow' : 'collapse'
-  const transition = document.startViewTransition(() => {
-    apply()
-    document.body.append(ring)
-  })
-
-  let raf = 0
+  let swapped = false
   const dts: number[] = [] // frame times after the warm-up
   const slow = () => dts.length >= 3 && [...dts].sort((a, b) => a - b)[dts.length >> 1]! > SLOW_MS
-  const remember = () => {
-    try {
-      localStorage.setItem(SLOW_KEY, '1')
-    } catch {}
-  }
-  transition.ready.then(() => {
-    const from = grow ? 0 : radius
-    const to = grow ? radius : 0
-    // The browser ends a view transition as soon as no animation targets its pseudo-elements. Our
-    // wipe is drawn by hand, so keep the transition alive for its full length with a no-op one
-    // (no fill, so nothing stays attached afterwards).
-    root.animate({ opacity: [1, 1] }, { duration: DURATION, pseudoElement: '::view-transition-group(root)' })
-    // Drives the radius with the browser's own easing; each frame reads it back to shape the edge.
-    ring.animate(
-      { '--theme-r': [`${from}px`, `${to}px`] },
-      {
-        duration: DURATION,
-        // Out: steady, so the old page stays visible outside the edge for the whole wipe. In: slow
-        // then falling away, like something pulled in.
-        easing: grow ? 'cubic-bezier(0.4, 0.15, 0.35, 1)' : 'cubic-bezier(0.7, 0, 0.9, 0.4)',
-        fill: 'forwards',
-      },
-    )
-    let last = 0
-    let n = 0
-    const frame = () => {
-      const now = performance.now()
-      if (last && ++n > PROBE_SKIP) {
-        dts.push(now - last)
-        if (dts.length === PROBE_FRAMES && slow()) {
-          remember()
-          return transition.skipTransition() // the page is already switched; this drops the animation
-        }
-      }
-      last = now
-      const r =parseFloat(getComputedStyle(ring).getPropertyValue('--theme-r')) || 0
-      const t = performance.now() / 1000
-      let d = ''
-      for (let i = 0; i < POINTS; i++) {
-        const a = (i / POINTS) * Math.PI * 2
-        const e = edgeRadius(r, a, t)
-        d += `${i ? 'L' : 'M'}${(x + e * Math.cos(a)).toFixed(1)} ${(y + e * Math.sin(a)).toFixed(1)}`
-      }
-      d += 'Z'
-      paths.forEach((p) => p.setAttribute('d', d))
-      // The same outline clips the page: the new one growing, the old one shrinking.
-      root.style.setProperty('--theme-clip', `path('${d}')`)
-      raf = requestAnimationFrame(frame)
+  const end = () => {
+    if (!swapped) apply() // never leave the page on the old mode
+    if (slow()) {
+      try {
+        localStorage.setItem(SLOW_KEY, '1')
+      } catch {}
     }
-    frame()
-  })
-
-  transition.finished.finally(() => {
-    cancelAnimationFrame(raf)
-    if (slow()) remember() // so slow that the wipe ended before the probe had its full sample
-    ring.remove()
-    delete root.dataset.themeWipe
-    for (const v of ['--theme-x', '--theme-y', '--theme-clip']) root.style.removeProperty(v)
+    canvas.style.display = 'none'
     busy = false
-  })
+  }
+
+  let t0 = 0
+  let last = 0
+  let n = 0
+  const frame = (now: number) => {
+    t0 ||= now
+    const t = now - t0
+    const dt = last ? Math.min(now - last, 50) / 1000 : 0
+    if (last && ++n > PROBE_SKIP) {
+      dts.push(now - last)
+      if (dts.length === PROBE_FRAMES && slow()) return end()
+    }
+    last = now
+    if (t >= SUCK + HOLD + EXIT) return end()
+
+    let warp: number
+    let cover: number
+    let flash: number
+    let dir: number
+    if (t < SUCK) {
+      const p = t / SUCK
+      warp = p ** 1.6
+      cover = smooth(0.3, 0.9, p)
+      flash = smooth(0.86, 1, p)
+      dir = -1
+    } else {
+      if (!swapped) {
+        swapped = true
+        apply() // under the flash
+      }
+      dir = 1
+      flash = 1 - smooth(SUCK, SUCK + 260, t)
+      if (t < SUCK + HOLD) {
+        warp = 1
+        cover = 1
+      } else {
+        const q = (t - SUCK - HOLD) / EXIT
+        warp = (1 - q) ** 2.2
+        cover = 1 - smooth(0.12, 0.7, q)
+      }
+    }
+    u.uTravel.value = (u.uTravel.value as number) + dir * (0.25 + 5 * warp ** 1.5) * dt
+    u.uDir.value = dir
+    u.uWarp.value = warp
+    u.uCover.value = cover
+    u.uFlash.value = flash
+    renderer.render({ scene: mesh })
+    requestAnimationFrame(frame)
+  }
+  requestAnimationFrame(frame)
 }
