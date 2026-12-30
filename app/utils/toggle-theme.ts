@@ -1,11 +1,21 @@
 // Light/dark switch. The mode lives on <html data-mode>; a head script (nuxt.config.ts) restores the
 // saved choice before first paint. The change is an "event horizon" wipe: light spreads out of the
-// toggle, dark collapses back into it, with a glowing ring on the edge. Needs the View Transitions API;
+// toggle, dark collapses back into it, with a glowing, squiggly edge. Needs the View Transitions API;
 // elsewhere the mode just switches. Wipe styles live in tailwind.css (.theme-ring, ::view-transition-*).
 const KEY = 'theme-mode'
 const DURATION = 1000
+const POINTS = 160 // polygon resolution of the edge
+const WAVE = 38 // peak wobble of the edge, px
 
 let busy = false
+
+// Radius of the edge at angle a: the base radius plus a few drifting sine waves. The wobble grows
+// with the radius so the wipe starts and ends as a clean point.
+function edgeRadius(r: number, a: number, t: number) {
+  const amp = Math.min(WAVE, r * 0.2)
+  const w = 0.55 * Math.sin(7 * a + 4 * t) + 0.3 * Math.sin(13 * a - 5 * t + 1.7) + 0.15 * Math.sin(23 * a + 7 * t)
+  return Math.max(0, r + amp * w)
+}
 
 export function toggleTheme(origin?: { x: number; y: number }) {
   const root = document.documentElement
@@ -22,15 +32,22 @@ export function toggleTheme(origin?: { x: number; y: number }) {
   busy = true
 
   const { x, y } = origin
-  // Farthest corner from the origin: the radius at which the circle covers the viewport.
-  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
+  // Farthest corner from the origin, plus the wobble: the radius at which the edge covers the viewport.
+  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + WAVE * 1.1
   const grow = next === 'light'
+  const NS = 'http://www.w3.org/2000/svg'
   const ring = document.createElement('div')
   ring.className = 'theme-ring'
-  ring.style.setProperty('--theme-x', `${x}px`)
-  ring.style.setProperty('--theme-y', `${y}px`)
+  const svg = document.createElementNS(NS, 'svg')
+  const paths = ['glow', 'mid', 'core'].map((cls) => {
+    const p = document.createElementNS(NS, 'path')
+    p.setAttribute('class', cls)
+    svg.append(p)
+    return p
+  })
+  ring.append(svg)
 
-  // Read by the CSS that holds the new page at a zero-size circle until the animation starts.
+  // Read by the CSS that holds the new page at a zero-size circle until the first frame is drawn.
   root.style.setProperty('--theme-x', `${x}px`)
   root.style.setProperty('--theme-y', `${y}px`)
   root.dataset.themeWipe = grow ? 'grow' : 'collapse'
@@ -39,35 +56,48 @@ export function toggleTheme(origin?: { x: number; y: number }) {
     document.body.append(ring)
   })
 
-  // The root animation targets a pseudo-element by selector, so a finished fill:forwards animation
-  // would stay attached and clip the next transition's layers. Cancel both when the wipe ends.
-  let rootWipe: Animation | undefined
-
+  let raf = 0
   transition.ready.then(() => {
-    const timing: KeyframeAnimationOptions = {
-      duration: DURATION,
-      // Out: steady, so the old page stays visible outside the circle for the whole wipe (a fast
-      // ease-out had the light covering most of the screen in the first quarter). In: slow then
-      // falling away, like something pulled in.
-      easing: grow ? 'cubic-bezier(0.4, 0.15, 0.35, 1)' : 'cubic-bezier(0.7, 0, 0.9, 0.4)',
-      fill: 'forwards',
-    }
     const from = grow ? 0 : radius
     const to = grow ? radius : 0
-    const circle = (r: number) => `circle(${r}px at ${x}px ${y}px)`
-    rootWipe = root.animate(
-      { clipPath: [circle(from), circle(to)] },
-      { ...timing, pseudoElement: grow ? '::view-transition-new(root)' : '::view-transition-old(root)' },
+    // The browser ends a view transition as soon as no animation targets its pseudo-elements. Our
+    // wipe is drawn by hand, so keep the transition alive for its full length with a no-op one
+    // (no fill, so nothing stays attached afterwards).
+    root.animate({ opacity: [1, 1] }, { duration: DURATION, pseudoElement: '::view-transition-group(root)' })
+    // Drives the radius with the browser's own easing; each frame reads it back to shape the edge.
+    ring.animate(
+      { '--theme-r': [`${from}px`, `${to}px`] },
+      {
+        duration: DURATION,
+        // Out: steady, so the old page stays visible outside the edge for the whole wipe. In: slow
+        // then falling away, like something pulled in.
+        easing: grow ? 'cubic-bezier(0.4, 0.15, 0.35, 1)' : 'cubic-bezier(0.7, 0, 0.9, 0.4)',
+        fill: 'forwards',
+      },
     )
-    ring.animate({ '--theme-r': [`${from}px`, `${to}px`] }, timing)
+    const frame = () => {
+      const r = parseFloat(getComputedStyle(ring).getPropertyValue('--theme-r')) || 0
+      const t = performance.now() / 1000
+      let d = ''
+      for (let i = 0; i < POINTS; i++) {
+        const a = (i / POINTS) * Math.PI * 2
+        const e = edgeRadius(r, a, t)
+        d += `${i ? 'L' : 'M'}${(x + e * Math.cos(a)).toFixed(1)} ${(y + e * Math.sin(a)).toFixed(1)}`
+      }
+      d += 'Z'
+      paths.forEach((p) => p.setAttribute('d', d))
+      // The same outline clips the page: the new one growing, the old one shrinking.
+      root.style.setProperty('--theme-clip', `path('${d}')`)
+      raf = requestAnimationFrame(frame)
+    }
+    frame()
   })
 
   transition.finished.finally(() => {
-    rootWipe?.cancel()
+    cancelAnimationFrame(raf)
     ring.remove()
     delete root.dataset.themeWipe
-    root.style.removeProperty('--theme-x')
-    root.style.removeProperty('--theme-y')
+    for (const v of ['--theme-x', '--theme-y', '--theme-clip']) root.style.removeProperty(v)
     busy = false
   })
 }
