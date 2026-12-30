@@ -11,9 +11,11 @@ const message = computed(() =>
 </script>
 
 <template>
-  <main>
+  <NuxtLayout>
+  <main class="px-[6vw] pt-32">
     <h1>{{ error.statusCode }}</h1>
     <p>{{ message }}</p>
     <button @click="clearError({ redirect: '/' })">Go home</button>
   </main>
+  </NuxtLayout>
 </template>

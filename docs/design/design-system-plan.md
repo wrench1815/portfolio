@@ -1,6 +1,6 @@
 # Design system plan: portfolio rebuild
 
-Status: clean slate. The old UI, the demo prototypes and the nord/daisyUI styling are all removed. Tokens and fonts are in place (build order step 1, except the mode switch and self-hosted fonts). Everything else is still to build.
+Status: clean slate. The old UI, the demo prototypes and the nord/daisyUI styling are all removed. Tokens and fonts are in place (build order step 1, except the mode switch). Everything else is still to build.
 Landing page (hero and sky) has its own spec: `landing-page.md`.
 Colour values and their logic: see `palette.md`.
 
@@ -72,7 +72,7 @@ Recommended:
 - Code: Fira Code, code blocks only (no mono for small labels or metadata).
 
 Decided: Unbounded + Hanken Grotesk + Fira Code. Unbounded at 600 to 700 for headings, 800 for the hero name only. Avoid Space Grotesk (cliché for space themes). Rubik is dropped.
-Self-host the fonts (via `@nuxt/fonts` or local files) instead of the Google Fonts `@import`, to avoid layout shift on load.
+Fonts are self-hosted with `@nuxt/fonts` (done), replacing the Google Fonts `@import`. Families and weights are declared in `nuxt.config.ts`.
 
 ## 7. Motion stack
 
@@ -97,7 +97,7 @@ New, written for this site: `HorizonHero` (shader plus overlay), `SectionPanel`,
 
 ## 10. Build order (bare bones, one section at a time, checked in the browser pane each time)
 
-1. Tokens: `space-theme.css`, `tailwind.css` mapping (daisyUI removed), fonts, dark/light mode switch. Done except: root-level tokens, mode switch, self-hosted fonts.
+1. Tokens: `space-theme.css`, `tailwind.css` mapping (daisyUI removed), fonts, dark/light mode switch. Done except: root-level tokens, mode switch. Fonts are self-hosted via `@nuxt/fonts` (families and weights in `nuxt.config.ts`).
 2. Layout shell: nav, footer, page transitions.
 3. Hero: black hole and sky per `landing-page.md`.
 4. Home sections: about teaser, selected work (text-only), contact.

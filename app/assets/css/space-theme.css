@@ -1,5 +1,6 @@
 /* Aurora theme. Core four from the golden-ratio rule on teal #00C2A8 (hue 172):
    accent = hue - 137.5deg, B 95%; light = S x 0.382, B 81%; dark = B x 0.382. Tertiary = hue + 137.5deg. */
+:root,
 .space {
   --sp-main: #00c2a8;
   --sp-main-hover: #00a892;
@@ -24,6 +25,7 @@
   background: var(--sp-bg);
   color: var(--sp-text);
 }
+:root[data-mode='light'],
 .space[data-mode='light'] {
   --sp-bg: #ebfaf8;
   --sp-surface: #f7fffe;
