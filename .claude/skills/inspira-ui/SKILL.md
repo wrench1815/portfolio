@@ -1,9 +1,11 @@
 ---
 name: inspira-ui
-description: Add an Inspira UI component (animated Vue/Nuxt copy-paste component such as border beams, aurora or grid backgrounds, text effects) to this portfolio. Use when a task asks for an Inspira UI component, a fancy animated effect from inspira-ui.com, or mentions unovue/inspira-ui.
+description: Add an Inspira UI or nxui component (animated Vue/Nuxt copy-paste component such as border beams, aurora or grid backgrounds, text effects, switches) to this portfolio. Use when a task asks for an Inspira UI or nxui component, a fancy animated effect from inspira-ui.com or nxui.geoql.in, or mentions unovue/inspira-ui or vinayakkulkarni/nxui.
 ---
 
-# Adding Inspira UI components
+# Adding Inspira UI and nxui components
+
+Two sources, one workflow. Inspira (GitHub, below) is the default. nxui is the second source: see "nxui as a source" near the end. Everything else (placement, tokens, client-only rules, one component at a time) applies to both.
 
 Inspira UI is a copy-paste registry, not an npm package. Source of truth is GitHub (`unovue/inspira-ui`, branch `main`). The docs site (inspira-ui.com) is unreliable (components page 404, `llms.txt` 500), so do not depend on it, and do not assume a shadcn-vue CLI install works.
 
@@ -60,6 +62,17 @@ The Nuxt docs do not cover `onMounted` versus `import.meta.client` guards or pre
 - After `pnpm add` while `pnpm dev` runs, Vite re-optimises and may reload once. Add the package to `vite.optimizeDeps.include` only if it keeps reloading.
 - A temporary page such as `app/pages/inspira-test.vue` is fine for testing. Delete it afterwards.
 - After adding a new page while `pnpm dev` is running, the dev server can miss it: the route returns 404 or the page renders without its Tailwind classes (utilities never generated). Renaming the file does not always help. Restart the dev server, then re-check computed styles before judging any visual result.
+
+## nxui as a source
+
+nxui (nxui.geoql.in, repo `vinayakkulkarni/nxui`, MIT, about 388 components, small one-person project) uses the same copy-paste model. Use it when Inspira has no match.
+
+- **Never run the shadcn-vue CLI** (`npx shadcn-vue add ...`). It needs a `components.json`, can write its own CSS variables over the Aurora tokens, and installs packages unasked.
+- **Fetch the registry JSON instead:** `curl -s https://nxui.geoql.in/r/<kebab-name>.json`. It holds `dependencies`, `registryDependencies` and a `files` array with `path` and inline `content`. Print the dependencies and each file's imports first, and report any package beyond `motion-v` and `@vueuse/core` before copying.
+- **Browse:** the site's gallery lists categories; the per-component page is `https://nxui.geoql.in/docs/<category>/<name>`.
+- **Place it** like Inspira: the `.vue` at `app/components/<PascalName>/<PascalName>.vue`; non-component `.ts` files (`*-engine.ts`, `types.ts`, `shader.ts`) in `app/utils/` with kebab-case names and imports fixed. Drop `index.ts`.
+- Same adaptation steps: Aurora tokens, both modes, client-only rules, `pnpm build`. Keep the MIT attribution comment.
+- Weight check: shader or engine files (`shader.ts`, `*-engine.ts`) are large; check file sizes in the JSON before choosing.
 
 ## Rules
 

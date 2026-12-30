@@ -9,6 +9,7 @@ Design docs are in `docs/design/`. Read them before any UI work:
 - `docs/design/design-system-plan.md`: overall direction, what to keep, build order. Start here.
 - `docs/design/landing-page.md`: spec for the black hole hero (physics model, layers, particles, sky, post-processing, interaction).
 - `docs/design/palette.md`: Aurora colour values and their logic.
+- `docs/design/references.md`: component and effect sites to browse or copy from (Inspira UI, nxui, others).
 
 Key rules from them:
 
