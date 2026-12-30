@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { RiCloseLine, RiMore2Line } from '@remixicon/vue'
+import { RiCloseFill, RiMore2Fill } from '@remixicon/vue'
 import { useEventListener } from '@vueuse/core'
 
 // The one always-visible corner button. It opens a column below it holding the theme toggle and (on the
@@ -21,10 +21,10 @@ useEventListener('keydown', (e: KeyboardEvent) => {
     :aria-label="open ? 'Hide controls' : 'Show controls'"
     :aria-expanded="open"
     class="fixed right-4 top-4 z-50 grid size-11 place-items-center rounded-full border backdrop-blur-md transition-colors"
-    :class="open ? 'border-accent bg-accent text-accent-foreground' : 'border-border bg-background/60 text-accent hover:text-[var(--sp-accent-hover)]'"
+    :class="open ? 'border-accent bg-accent text-accent-foreground' : 'border-border bg-background/60 text-muted-foreground hover:text-foreground'"
     @click="open = !open"
   >
-    <RiMore2Line class="col-start-1 row-start-1 size-5 transition duration-300" :class="open ? 'rotate-90 scale-50 opacity-0' : ''" />
-    <RiCloseLine class="col-start-1 row-start-1 size-5 transition duration-300" :class="open ? '' : '-rotate-90 scale-50 opacity-0'" />
+    <RiMore2Fill class="col-start-1 row-start-1 size-5 transition duration-300" :class="open ? 'rotate-90 scale-50 opacity-0' : ''" />
+    <RiCloseFill class="col-start-1 row-start-1 size-5 transition duration-300" :class="open ? '' : '-rotate-90 scale-50 opacity-0'" />
   </button>
 </template>
