@@ -141,7 +141,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Transition leave-active-class="transition-opacity duration-700" leave-to-class="opacity-0">
+  <!-- The component itself stays mounted on the page after entering, so the starfield stops here. -->
+  <Transition leave-active-class="transition-opacity duration-700" leave-to-class="opacity-0" @after-leave="() => stopWarp()">
     <!-- Dark in both themes, like the hero: .space + data-mode="dark" re-declares the dark tokens. -->
     <!-- The whole screen is the tap target (the click also bubbles to window for the iOS tilt prompt). -->
     <div
