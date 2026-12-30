@@ -2,7 +2,7 @@ import { gsap } from 'gsap'
 
 // Section reveals. Everything is visible in the markup; the hidden start state is added here, on the
 // client, by gsap.from, so a failed script or trigger never leaves content hidden. `data-reveal`
-// blurs and rises a block once as it enters; `data-reveal="words"` does it word by word (headings).
+// blurs and rises a block each time it enters; `data-reveal="words"` does it word by word (headings).
 // Triggers live in one gsap.context, reverted on unmount, so a route change leaves nothing behind.
 export function useReveals(root: Ref<HTMLElement | undefined>) {
   let ctx: gsap.Context | undefined
@@ -12,7 +12,8 @@ export function useReveals(root: Ref<HTMLElement | undefined>) {
     if (!root.value) return
     ctx = gsap.context(() => {
       root.value!.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) => {
-        const trigger = { trigger: el, start: 'top 88%', once: true }
+        // Replays each time the element enters, from either side; resets once fully out of view.
+        const trigger = { trigger: el, start: 'top 88%', toggleActions: 'play reset play reset' }
         if (el.dataset.reveal === 'words') {
           const original = el.textContent ?? ''
           restore.push(() => (el.textContent = original))

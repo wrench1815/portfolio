@@ -98,6 +98,9 @@ const sectionEl = ref<HTMLElement>()
 const textEl = ref<HTMLElement>()
 const fallActive = computed(() => shaderLive.value && quality.value !== 'still' && quality.value !== 'off')
 useHeroFall(sectionEl, textEl, posterEl, fallActive)
+// Lenis' default anchor jump is too abrupt across the whole fall-in: take the long way down.
+const { $lenis } = useNuxtApp()
+const fallIn = () => $lenis.scrollTo('#about', { duration: 2.8, easing: (t: number) => 1 - Math.pow(1 - t, 3) })
 const mainEl = ref<HTMLElement>()
 useReveals(mainEl)
 
@@ -198,10 +201,11 @@ const links = [
           <a
             href="#about"
             data-pull
+            @click.prevent.stop="fallIn"
             class="mt-10 inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 font-semibold text-accent-foreground transition-colors hover:bg-[var(--sp-accent-hover)]"
           >
             Fall in
-            <RiArrowDownLine class="size-5" />
+            <RiArrowDownLine class="size-5 animate-bob" />
           </a>
         </div>
         </div>

@@ -32,6 +32,12 @@
   --animate-orbit-reverse: orbit 40s linear infinite reverse;
   --animate-beam: beam 3.2s ease-in infinite;
   --animate-blob: blob 9s ease-in-out infinite;
+  --animate-bob: bob 1.4s ease-in-out infinite;
+  @keyframes bob {
+    50% {
+      transform: translateY(0.3rem);
+    }
+  }
   @keyframes orbit {
     to {
       transform: rotate(360deg);
