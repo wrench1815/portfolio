@@ -4,7 +4,8 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 // Rebuilt after every page load: the layout (and this composable) outlives route changes.
 // Ids missing from the current page are skipped, so other pages simply have no active item.
 export function useActiveSection(ids: string[]) {
-  const activeId = ref('')
+  // Shared state (not a local ref): SectionLabel reads it too, so the waypoint nodes follow the nav pill.
+  const activeId = useState<string>('active-section', () => '')
   let triggers: ScrollTrigger[] = []
 
   function build() {

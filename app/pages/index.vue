@@ -274,32 +274,34 @@ const links = [
 
       <!-- 2. About -->
       <section id="about" class="halo px-[6vw] py-32">
-        <div class="sect-rule mx-auto max-w-5xl">
-          <SectionArc />
-          <h2 data-reveal class="text-sm uppercase tracking-[0.14em] text-muted-foreground">01 · About</h2>
-          <!-- Scroll fill (useReveals, data-reveal="fill"): words light up as you read down. -->
-          <p data-reveal="fill" class="mt-8 max-w-4xl text-2xl font-medium leading-snug sm:text-3xl md:text-4xl">
-            Hardeep Kumar. I write software: websites, games, and AI things that run on my own machine. Django and
-            Python first, then Vue and Nuxt. A game on itch.io. Local LLMs and Stable Diffusion when I'm curious what
-            they'll do. Based in Jammu.
-          </p>
-          <!-- Owner's AI-generated image, source: https://civitai.com/images/25126355 -->
-          <NuxtImg
-            src="/avatar.webp"
-            alt="An image I generated with Stable Diffusion"
-            data-reveal
-            width="176"
-            height="257"
-            class="mt-12 h-auto w-28 rounded-lg border border-border md:w-32"
-          />
+        <div class="mx-auto max-w-5xl">
+          <SectionLabel data-reveal section="about">01 · About</SectionLabel>
+          <!-- Statement left, portrait right (stacked on phones, portrait below). -->
+          <div class="mt-8 grid gap-12 md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:gap-14">
+            <!-- Scroll fill (useReveals, data-reveal="fill"): words light up as you read down. -->
+            <p data-reveal="fill" class="text-2xl font-medium leading-snug sm:text-3xl md:text-4xl">
+              Hardeep Kumar. I write software: websites, games, and AI things that run on my own machine. Django and
+              Python first, then Vue and Nuxt. A game on itch.io. Local LLMs and Stable Diffusion when I'm curious what
+              they'll do. Based in Jammu.
+            </p>
+            <!-- Owner's AI-generated image, source: https://civitai.com/images/25126355 -->
+            <NuxtImg
+              src="/avatar.webp"
+              alt="An image I generated with Stable Diffusion"
+              data-reveal
+              data-delay="0.15"
+              width="256"
+              height="374"
+              class="h-auto w-36 rounded-lg border border-border md:w-56"
+            />
+          </div>
         </div>
       </section>
 
       <!-- 3. Things I've built -->
       <section id="built" class="halo px-[6vw] py-32">
-        <div class="sect-rule mx-auto max-w-5xl">
-          <SectionArc />
-          <h2 data-reveal class="text-sm uppercase tracking-[0.14em] text-muted-foreground">02 · Things I've built</h2>
+        <div class="mx-auto max-w-5xl">
+          <SectionLabel data-reveal section="built">02 · Things I've built</SectionLabel>
           <ul class="mt-10 border-t border-border">
             <li v-for="(item, i) in built" :key="item.title" data-reveal>
               <component
@@ -336,9 +338,8 @@ const links = [
 
       <!-- 4. Now -->
       <section id="now" class="halo px-[6vw] pb-8 pt-16">
-        <div class="sect-rule mx-auto max-w-5xl">
-          <SectionArc />
-          <h2 data-reveal class="text-sm uppercase tracking-[0.14em] text-muted-foreground">03 · Now</h2>
+        <div class="mx-auto max-w-5xl">
+          <SectionLabel data-reveal section="now">03 · Now</SectionLabel>
           <!-- A short log, newest first: thin line, one dot per entry (the newest glows orange). -->
           <ol data-reveal class="relative mt-10 max-w-2xl border-l border-border pl-8">
             <li v-for="(n, i) in now" :key="n.date" class="relative pb-9 last:pb-0">
@@ -357,9 +358,8 @@ const links = [
 
       <!-- 5. Writing -->
       <section id="writing" class="halo px-[6vw] py-16">
-        <div class="sect-rule mx-auto max-w-5xl">
-          <SectionArc />
-          <h2 data-reveal class="text-sm uppercase tracking-[0.14em] text-muted-foreground">04 · Writing</h2>
+        <div class="mx-auto max-w-5xl">
+          <SectionLabel data-reveal section="writing">04 · Writing</SectionLabel>
           <!-- Placeholder posts (owner's call): the blog does not exist yet. Replace with the latest posts from it. -->
           <ul data-reveal class="mt-10 border-t border-border">
             <li
@@ -380,9 +380,8 @@ const links = [
 
       <!-- 6. Find me -->
       <section id="find-me" class="halo px-[6vw] py-32">
-        <div class="sect-rule mx-auto max-w-5xl">
-          <SectionArc />
-          <h2 data-reveal class="text-sm uppercase tracking-[0.14em] text-muted-foreground">05 · Find me</h2>
+        <div class="mx-auto max-w-5xl">
+          <SectionLabel data-reveal section="find-me">05 · Find me</SectionLabel>
 
           <!--
             The links orbit the avatar. A light streak runs from each icon to the centre along a curved path

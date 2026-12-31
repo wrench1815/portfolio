@@ -156,9 +156,15 @@
   opacity: 1;
   animation-play-state: running;
 }
-/* Anchor for SectionArc (components/SectionArc.vue), the horizon arc above a section. */
-.sect-rule {
-  position: relative;
+/* The orange streak on a section label's hairline (SectionLabel.vue): runs left to right, then rests. */
+@keyframes waypoint-run {
+  0% {
+    left: -4rem;
+  }
+  65%,
+  100% {
+    left: 100%;
+  }
 }
 
 /* CLASSIC theme wipe (toggle-theme-classic.ts, not wired). The script redraws a squiggly outline every
