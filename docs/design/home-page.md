@@ -1,6 +1,6 @@
 # Home page plan
 
-Status: shell built (commit `1095a8e`): all six sections, nav, footer, copy as decided. Hero built, with its settings popover (see `landing-page.md`). The light/dark switch is built (see `design-system-plan.md`, section 3). The scroll fall-in and the section reveals are built (section 5). Not built yet: Open Graph image, page transitions and the other pages. The section layouts below the hero were reworked on `feat/home-design`: waypoint labels, a scroll-filled About, large-title Built rows with a beam and wash hover (sections 4 and 5). The hero is specified separately in `landing-page.md`; this file covers the whole page around it. Direction and tokens come from `design-system-plan.md` and `palette.md`.
+Status: shell built (commit `1095a8e`): all six sections, nav, footer, copy as decided. Hero built, with its settings popover (see `landing-page.md`). The light/dark switch is built (see `design-system-plan.md`, section 3). The scroll fall-in and the section reveals are built (section 5). Not built yet: Open Graph image, page transitions and the other pages. The section layouts below the hero were reworked on `feat/home-design` (PR 35): waypoint labels, a scroll-filled About, large-title Built rows with a beam and wash hover, a Now log, placeholder Writing rows, a depth rail and a lit footer (sections 4 and 5). The hero is specified separately in `landing-page.md`; this file covers the whole page around it. Direction and tokens come from `design-system-plan.md` and `palette.md`.
 
 Skills applied: `build-awwwards-quality-sites` (direction, motion, assets), `no-ai-design-slop` (section and content gates), `cinematic-gsap-lenis-motion-system` (scroll choreography), `inspira-ui` (only where a section needs an effect). Run `audit-ai-design-slop` on the finished page.
 
@@ -79,6 +79,15 @@ Each section label is a waypoint (`SectionLabel.vue`): a small glowing teal node
 
 - Replace the draft Now entries and the placeholder Writing rows with real content.
 - Not checked: the scroll fill mid-scroll, the waypoint labels, the Now log and the footer at phone width, and a real tablet.
+- `pnpm build` has not been run since the rework.
+- Findings from the last `audit-ai-design-slop` run (desktop and 375 px), still open except the first:
+  - Done: the five waypoint streaks were in sync; each now has its own duration and offset.
+  - Built descriptions show only for the hovered row on desktop, so four of five rows are bare titles at rest. Fix: a one-line teaser at rest, full text on hover.
+  - Writing repeats "Coming soon" in the date column and "Soon" in the pill on every row. Drop one.
+  - Now and Writing leave the right half of the page empty at desktop width (About already uses it).
+  - The footer link is about 22% opacity and gets blurred by the stretch; on phones it reads as a smudge.
+  - The labels are numbered 01 to 05 but the nav is not.
+  - Find me shows icon names only on hover on desktop (phones show them at rest).
 
 ## 7. Copy
 
@@ -146,4 +155,4 @@ Owner's own AI-generated image, saved as `public/avatar.webp` (1664x2432, WebP q
 3. Done: hero shader and intro (`landing-page.md`). The hero settings popover was audited with `audit-ai-design-slop` and fixed (mobile overlap, colour roles, scrollbar, FPS debug removed).
 4. Done: scroll fall-in and section reveals.
 5. Partly done: page title and description are set; the Open Graph image is not.
-6. Not started: `pnpm build`, then check desktop and mobile widths for clipping and overflow, then run `audit-ai-design-slop` on the whole page.
+6. Partly done: `audit-ai-design-slop` was run on the reworked page (findings in section 6b). Not started: `pnpm build`, then check desktop and mobile widths for clipping and overflow again.
