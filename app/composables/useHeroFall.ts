@@ -22,8 +22,14 @@ export function useHeroFall(
   }
 
   const build = () => {
+    const wasPinned = !!ctx
     teardown()
-    if (!active.value || !section.value || !text.value || !scene.value) return
+    if (!active.value || !section.value || !text.value || !scene.value) {
+      // Unpinning moves everything below the hero up by the pin spacer; the reveal triggers still hold the
+      // old positions and would leave the content in view hidden (Off or Still chosen while scrolled down).
+      if (wasPinned) ScrollTrigger.refresh()
+      return
+    }
     ctx = gsap.context(() => {
       const tl = gsap.timeline({
         defaults: { ease: 'none' },
