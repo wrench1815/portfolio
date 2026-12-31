@@ -186,7 +186,8 @@ const links = [
     <HomeLoader :ready="assetsReady" :entered="entered" @enter="entered = true" />
     <HeroSettings />
     <HeroPull :enabled="settings.pull" />
-    <SpaceBackdrop v-if="backdropLive" :quality="quality as 'still' | 'auto' | 'low' | 'medium' | 'high'" @off="backdropOff = true" />
+    <SpaceBackdrop v-if="backdropLive && quality !== 'still'" :quality="quality as 'auto' | 'low' | 'medium' | 'high'" @off="backdropOff = true" />
+    <StillBackdrop v-if="backdropLive && quality === 'still'" @off="backdropOff = true" />
     <BackdropPoster ref="bgPoster" :hidden="!showBgPoster" />
     <!-- The fall between the hero and About (useFallVoid): sits behind the content, shown only in its range. -->
     <canvas v-if="fallActive" ref="voidEl" class="pointer-events-none fixed inset-0 -z-[5] hidden size-full" aria-hidden="true" />

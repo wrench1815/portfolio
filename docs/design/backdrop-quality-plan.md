@@ -82,3 +82,12 @@ Switching from a live tier to Off or Still while scrolled down (fixed): `useHero
 ## 8. Out of scope
 
 Bloom for the backdrop, the star-rush void's quality (`useFallVoid` fixes its own `dpr` at 1.25), and the hero's `NEB_NORM`.
+
+## Still as tiled images (experiment)
+
+In Still the backdrop is no longer a WebGL canvas. `StillBackdrop.vue` draws two seamless tiles once with `skyTileFragment` (`app/shaders/horizon.ts`), turns them into blob URLs, releases the GL context, and repeats them by CSS over the page. Both layers drift with the scroll: the base (nebula and fine stars, 1024 px tile) at 0.3 of the scroll, the big stars (1280 px tile, a different period so the repeats do not line up) at 0.6, as a transform offset taken modulo the tile height.
+
+- Seamless: every noise lattice and star grid wraps at the tile edge. Checked on the pixels: the base tile's opposite edges differ by less than neighbouring pixels do, and the star tile has no lit pixels on its edges.
+- Cost: one draw of about 2.6 MP, at the hero tier's render scale. If a tile takes over 400 ms the backdrop falls back to the CSS one (Off). Nothing is drawn per frame, and no context stays alive.
+- Differences from the live sky: the nebula band is a periodic cosine, not a direction, so the look is close but not identical. Tuned against the live Medium backdrop at the same scroll: magenta and orange gains cut (0.22 and 0.04) so the haze stays teal, fine layers at 34 and 60 cells per tile and big stars at 21, with star probabilities 0.09, 0.10 and 0.07 (half the live values, which read as busy at this scale) and radius factors 0.5, 0.45 and 0.28. The nebula was then toned down (gain 0.6, dust lanes darken by 0.5 instead of 0.85) because the contrast made the sky busy. Star radius is proportional to cell size, so each layer's size factor is set to keep its star size in px when the cell count changes.
+- To undo: render `SpaceBackdrop` for `still` again in `index.vue` and delete `StillBackdrop.vue` and `skyTileFragment`.
