@@ -112,7 +112,7 @@ Still to write: `TimelineItem` if `/experience` is built. The planned `SectionPa
 1. Done: `space-theme.css` tokens (applied at `:root`), `tailwind.css` mapping (daisyUI removed), fonts self-hosted via `@nuxt/fonts` (families and weights in `nuxt.config.ts`), and the light/dark switch with its hyperspace-jump animation.
 2. Done except page transitions: nav, footer and the shared layout (`error.vue` uses it). Page transitions are deferred on purpose: the site has one real page, so a transition would be dead code. Add one with the second page.
 3. Done: black hole and sky per `landing-page.md`, with the settings popover, poster fallback, tilt and the scroll fall-in.
-4. Done: all six home sections with the decided copy, the Find me orbit and the scroll reveals (`app/composables/useReveals.ts`).
+4. Done: all six home sections with the decided copy, the Find me orbit and the scroll reveals (`app/composables/useReveals.ts`). The page backdrop below the hero follows the Space quality setting (tiers, Auto, Still, Off); see `backdrop-quality-plan.md`.
 5. Not started: `/about`, `/experience`, `/project`.
 6. Partly done: performance tiers, fallbacks and the home title and description are in. Still to do: Open Graph image, `pnpm build`, size checks, `audit-ai-design-slop` on the full page.
 7. Clean-up: remove unused Inspira components and unused dependencies (`@inspira-ui/plugins` if no Inspira component is used).

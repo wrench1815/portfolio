@@ -1,6 +1,6 @@
 # Backdrop plan: sky below the hero
 
-Status: base built (live hero sky, same sway and twinkle; see `landing-page.md` section 7). Owner decision: keep it the same as the hero and decide extras later, so the CSS twinkle layers in sections 3 and 4 are dropped. Nebula colour gates and cursor lean were then added on request (see `landing-page.md` section 7). Shader mode and dark mode only, as decided; Off, Still and light mode keep the plain background.
+Status: base built (live hero sky, same sway and twinkle; see `landing-page.md` section 7). Owner decision: keep it the same as the hero and decide extras later, so the CSS twinkle layers in sections 3 and 4 are dropped. Nebula colour gates and cursor lean were then added on request (see `landing-page.md` section 7). Dark mode only, as decided; light mode keeps the plain background. Off and Still no longer do: they follow the quality setting (`backdrop-quality-plan.md`, built).
 
 ## 1. Goal
 
