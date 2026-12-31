@@ -40,6 +40,10 @@ const STILL_MAX_MS = 300 // Auto only: if even one frame takes this long, give u
 // `ready`: the first frame is drawn (or WebGL2 is missing and there will be none). While `hold` is true
 // the canvas renders but stays hidden and the intro waits, so the loading screen can gate the reveal.
 const emit = defineEmits<{ off: []; live: [boolean]; ready: [] }>()
+// The tier in use (0 high .. 2 low), shared so the page backdrop (SpaceBackdrop.vue) follows it.
+const heroTier = useState<number | null>('hero-tier', () => null)
+// True while Auto holds a single frame (it gave up animating); the backdrop holds its own frame too.
+const heroStilled = useState('hero-stilled', () => false)
 
 const canvas = ref<HTMLCanvasElement>()
 
@@ -229,6 +233,7 @@ onMounted(() => {
 
   const applyTier = () => {
     const t = TIERS[tier]!
+    heroTier.value = tier
     renderer.dpr = Math.min(window.devicePixelRatio || 1, t.dpr)
     u.uSteps!.value = t.steps
     u.uOct!.value = t.oct
@@ -434,6 +439,7 @@ onMounted(() => {
   // slow, hand over to the poster.
   const toStill = () => {
     stilled = true
+    heroStilled.value = true
     gsap.killTweensOf(u.uIntro)
     gsap.ticker.remove(tick)
     running = false
@@ -474,6 +480,7 @@ onMounted(() => {
       if (stilled) {
         // Auto had given up animating; a new choice starts the loop again.
         stilled = false
+        heroStilled.value = false
         sync()
       }
     },
@@ -524,6 +531,7 @@ onMounted(() => {
   watch(() => props.hold, (h) => !h && !introStarted && startIntro())
 
   cleanup = () => {
+    heroStilled.value = false
     gsap.ticker.remove(tick)
     gsap.killTweensOf([el, u.uIntro])
     io?.disconnect()

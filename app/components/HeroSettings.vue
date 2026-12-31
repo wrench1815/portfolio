@@ -77,8 +77,8 @@ useEventListener('keydown', (e: KeyboardEvent) => {
           data-lenis-prevent
           class="settings-scroll my-3 mr-1.5 max-h-[calc(100dvh-15.75rem)] md:max-h-[calc(100dvh-10.75rem)] overflow-y-auto overscroll-contain pl-2 pr-1"
         >
-        <p class="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Black hole quality</p>
-        <ul role="radiogroup" aria-label="Black hole quality">
+        <p class="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Space quality</p>
+        <ul role="radiogroup" aria-label="Space quality">
           <li v-for="q in HERO_MODES" :key="q.id">
             <button
               type="button"

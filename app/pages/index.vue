@@ -31,6 +31,12 @@ const assetsReady = computed(
 const autoOff = ref(false)
 // True once the shader canvas fully covers the poster: the poster then stops animating and updating.
 const shaderLive = ref(false)
+// The sky below the hero (backdrop-quality-plan.md): the shader backdrop while the hero's shader is live
+// (any setting but Off), the CSS backdrop wherever the hero poster shows, or when the backdrop itself gave up.
+const backdropOff = ref(false)
+const bgPoster = ref<{ $el: HTMLElement }>()
+const showBgPoster = computed(() => !shaderLive.value || backdropOff.value)
+const backdropLive = computed(() => shaderLive.value && quality.value !== 'off' && !backdropOff.value)
 // HorizonHero switches between Low, Medium, High and Auto in place. It remounts (new key) only for Still,
 // or when it was started on Low (a 256 particle grid) and the new tier needs the 512 one. Anything that
 // remounts, and Off, brings the poster back until the shader is live again.
@@ -38,6 +44,7 @@ const heroKey = ref(0)
 const smallGrid = ref(false)
 watch(quality, (q, old) => {
   autoOff.value = false
+  backdropOff.value = false
   const remount = q === 'still' || old === 'still' || (smallGrid.value && q !== 'low')
   if (remount) heroKey.value++
   if (remount || q === 'off') shaderLive.value = false
@@ -48,8 +55,10 @@ watch(quality, (q, old) => {
 onMounted(() => {
   const el = posterEl.value
   if (!el) return
-  const qx = gsap.quickTo(el, '--px', { duration: 1.4, ease: 'power3.out' })
-  const qy = gsap.quickTo(el, '--py', { duration: 1.4, ease: 'power3.out' })
+  // The hero poster and the CSS backdrop below it share the parallax.
+  const els = [el, bgPoster.value?.$el].filter(Boolean) as HTMLElement[]
+  const qx = gsap.quickTo(els, '--px', { duration: 1.4, ease: 'power3.out' })
+  const qy = gsap.quickTo(els, '--py', { duration: 1.4, ease: 'power3.out' })
   // Any mouse or pen, whatever the device reports as its primary pointer (touch screens on laptops).
   const move = (e: PointerEvent) => {
     if (e.pointerType === 'touch') return
@@ -57,7 +66,19 @@ onMounted(() => {
     qy((e.clientY / window.innerHeight - 0.5) * 2)
   }
   window.addEventListener('pointermove', move, { passive: true })
-  onBeforeUnmount(() => window.removeEventListener('pointermove', move))
+  // Scroll drift of the CSS backdrop's star layers (BackdropPoster.vue): --sy is the scroll in px, written
+  // only while that backdrop is showing.
+  const bg = bgPoster.value?.$el
+  const drift = () => {
+    if (bg && showBgPoster.value) bg.style.setProperty('--sy', String(Math.round(scrollY)))
+  }
+  window.addEventListener('scroll', drift, { passive: true })
+  watch(showBgPoster, drift)
+  drift()
+  onBeforeUnmount(() => {
+    window.removeEventListener('pointermove', move)
+    window.removeEventListener('scroll', drift)
+  })
   // Phones and tablets only (touch is the primary input); touch-screen laptops keep the mouse.
   if (isTouch()) {
     // Own smoothing instead of a tween per frame: no style writes once the value has settled, and
@@ -70,15 +91,18 @@ onMounted(() => {
     })
     io.observe(el)
     const follow = (_t: number, dtMs: number) => {
-      if (!heroTilt.on || !visible || shaderLive.value || document.hidden) return
+      // Runs while a poster is showing: the hero's (on screen, shader not live) or the CSS backdrop below.
+      if (!heroTilt.on || document.hidden || !((visible && !shaderLive.value) || showBgPoster.value)) return
       const k = 1 - Math.exp(-dtMs * 0.004)
       const nx = cx + (heroTilt.x - cx) * k
       const ny = cy + (heroTilt.y - cy) * k
       if (Math.abs(nx - cx) + Math.abs(ny - cy) < 0.002) return
       cx = nx
       cy = ny
-      el.style.setProperty('--px', cx.toFixed(3))
-      el.style.setProperty('--py', cy.toFixed(3))
+      for (const t of els) {
+        t.style.setProperty('--px', cx.toFixed(3))
+        t.style.setProperty('--py', cy.toFixed(3))
+      }
     }
     gsap.ticker.add(follow)
     onBeforeUnmount(() => {
@@ -162,7 +186,8 @@ const links = [
     <HomeLoader :ready="assetsReady" :entered="entered" @enter="entered = true" />
     <HeroSettings />
     <HeroPull :enabled="settings.pull" />
-    <SpaceBackdrop v-if="fallActive" />
+    <SpaceBackdrop v-if="backdropLive" :quality="quality as 'still' | 'auto' | 'low' | 'medium' | 'high'" @off="backdropOff = true" />
+    <BackdropPoster ref="bgPoster" :hidden="!showBgPoster" />
     <!-- The fall between the hero and About (useFallVoid): sits behind the content, shown only in its range. -->
     <canvas v-if="fallActive" ref="voidEl" class="pointer-events-none fixed inset-0 -z-[5] hidden size-full" aria-hidden="true" />
     <main ref="mainEl">
@@ -176,8 +201,8 @@ const links = [
         <div
           ref="posterEl"
           data-hero-canvas
-          class="hero-fallback absolute inset-0"
-          :class="{ 'poster-hidden': shaderLive }"
+          class="hero-fallback hero-through absolute inset-0"
+          :class="{ 'poster-hidden': shaderLive, 'hero-fade': quality === 'still' }"
         >
           <div class="poster-stars poster-stars-far" aria-hidden="true" />
           <div class="poster-stars poster-stars-near" aria-hidden="true" />
@@ -412,6 +437,13 @@ const links = [
     radial-gradient(ellipse 26% 10% at 92% 16%, rgb(0 194 168 / 0.18), transparent 70%),
     var(--sp-bg);
 }
+/* Still has no fall-in to fade the hero out and an opaque shader frame, so its bottom edge would meet the sky
+   below as a hard line. Fade it into the backdrop (fixed behind the page) instead. Only Still: the live tiers
+   have the fall-in, and Off and the poster are see-through (.hero-through). */
+.hero-fade {
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
 /* Once the shader fully covers the poster, drop it from rendering (no animations, no compositing). */
 .poster-hidden > :not(canvas) {
   display: none;
@@ -426,3 +458,20 @@ const links = [
 }
 </style>
 
+<style>
+/* Dark mode: the poster is see-through, so the CSS backdrop behind the page (BackdropPoster.vue) supplies the
+   base colour and the stars, one star field for the whole page with its scroll drift. The hero keeps its own
+   haze around the hole. Light mode has no backdrop and the hero is a dark window, so it keeps its own
+   opaque background and stars there. */
+:root:not([data-mode='light']) .hero-through {
+  background:
+    radial-gradient(ellipse 22% 9% at 18% 78%, rgb(0 194 168 / 0.2), transparent 70%),
+    radial-gradient(ellipse 26% 10% at 38% 62%, rgb(242 0 204 / 0.11), transparent 70%),
+    radial-gradient(ellipse 30% 11% at 56% 46%, rgb(0 194 168 / 0.22), transparent 70%),
+    radial-gradient(ellipse 24% 9% at 76% 30%, rgb(242 139 0 / 0.1), transparent 70%),
+    radial-gradient(ellipse 26% 10% at 92% 16%, rgb(0 194 168 / 0.18), transparent 70%);
+}
+:root:not([data-mode='light']) .hero-through > .poster-stars {
+  display: none;
+}
+</style>
