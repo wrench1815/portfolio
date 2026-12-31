@@ -14,7 +14,27 @@ export function useReveals(root: Ref<HTMLElement | undefined>) {
       root.value!.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) => {
         // Replays each time the element enters, from either side; resets once fully out of view.
         const trigger = { trigger: el, start: 'top 88%', toggleActions: 'play reset play reset' }
-        if (el.dataset.reveal === 'words') {
+        if (el.dataset.reveal === 'fill') {
+          // Scroll fill: words start dim and light up in order as the block crosses the screen (scrubbed).
+          const original = el.textContent ?? ''
+          restore.push(() => (el.textContent = original))
+          const words = original.trim().split(/\s+/)
+          el.textContent = ''
+          const spans = words.map((w, i) => {
+            const s = document.createElement('span')
+            s.textContent = w
+            el.append(s, i < words.length - 1 ? ' ' : '')
+            return s
+          })
+          gsap.fromTo(
+            spans,
+            { opacity: 0.2 },
+            {
+              opacity: 1, ease: 'none', stagger: 0.12,
+              scrollTrigger: { trigger: el, start: 'top 80%', end: 'bottom 50%', scrub: 0.6 },
+            },
+          )
+        } else if (el.dataset.reveal === 'words') {
           const original = el.textContent ?? ''
           restore.push(() => (el.textContent = original))
           const words = original.trim().split(/\s+/)

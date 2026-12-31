@@ -129,6 +129,19 @@ const voidEl = ref<HTMLCanvasElement>()
 useFallVoid(voidEl, () => document.getElementById('about'), fallActive)
 const mainEl = ref<HTMLElement>()
 useReveals(mainEl)
+// Touch devices (phones and tablets, isTouch) have no hover: the Built row nearest the middle of the screen
+// gets .is-active, which shows the same beam, wash and open description as hover (tailwind.css, .beam-row).
+onMounted(() => {
+  if (!isTouch()) return
+  const rows = mainEl.value?.querySelectorAll<HTMLElement>('.beam-row') ?? []
+  // A thin band across the middle of the viewport: a row is active while it crosses it.
+  const io = new IntersectionObserver(
+    (entries) => entries.forEach((e) => e.target.classList.toggle('is-active', e.isIntersecting)),
+    { rootMargin: '-48% 0px -48% 0px' },
+  )
+  rows.forEach((r) => io.observe(r))
+  onBeforeUnmount(() => io.disconnect())
+})
 
 const tagline = 'I build things: websites, games, the occasional AI experiment.'.split(' ')
 
@@ -173,6 +186,19 @@ const built = [
 ]
 
 
+// Draft entries: replace with the real ones. Newest first.
+const now = [
+  { date: 'January 2027', text: 'Reworking the sections of this site below the hero.' },
+  { date: 'December 2026', text: 'Building this site: the black hole, the sky and the fall in.' },
+  { date: 'Ongoing', text: 'Running local LLMs to see what they do.' },
+]
+// Placeholder posts, no links yet.
+const posts = [
+  { date: 'Coming soon', title: 'Why the black hole came first', text: 'How this site went from one shader to a whole page.' },
+  { date: 'Coming soon', title: 'Notes on running LLMs locally', text: 'What works, what does not, and what nobody can explain.' },
+  { date: 'Coming soon', title: 'Making a Stable Diffusion model', text: 'From a pile of images to something on Civitai.' },
+]
+
 const links = [
   { label: 'GitHub', href: 'https://github.com/wrench1815', icon: RiGithubFill },
   { label: 'Civitai', href: 'https://civitai.com/user/wrench1815', icon: RiPaletteLine },
@@ -195,6 +221,7 @@ const links = [
     <canvas v-if="fallActive" ref="voidEl" class="pointer-events-none fixed inset-0 -z-[5] hidden size-full" aria-hidden="true" />
     <!-- Home content stays pale-on-dark in both modes: .space + data-mode="dark" re-declares the dark tokens, like the hero. -->
     <main ref="mainEl" class="space !bg-transparent" data-mode="dark">
+      <DepthRail />
       <!-- 1. Horizon -->
       <!-- The hero stays a dark window into space in both modes: .space + data-mode="dark" re-declares the dark tokens here. -->
       <section id="horizon" ref="sectionEl" class="space relative flex min-h-svh items-end overflow-hidden !bg-transparent px-[6vw] pb-[12svh] pt-32" data-mode="dark">
@@ -247,50 +274,56 @@ const links = [
 
       <!-- 2. About -->
       <section id="about" class="halo px-[6vw] py-32">
-        <div class="sect-rule mx-auto grid max-w-5xl gap-10 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-16">
-          <div>
-            <h2 data-reveal="words" class="font-display text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">About</h2>
-            <!-- Owner's AI-generated image, source: https://civitai.com/images/25126355 -->
-            <NuxtImg
-              src="/avatar.webp"
-              alt="An image I generated with Stable Diffusion"
-              data-reveal
-              data-delay="0.15"
-              width="176"
-              height="257"
-              class="mt-10 h-auto w-36 rounded-lg border border-border md:w-44"
-            />
-          </div>
-          <p data-reveal class="max-w-[34rem] text-lg leading-relaxed md:pt-4 md:text-xl">
+        <div class="sect-rule mx-auto max-w-5xl">
+          <SectionArc />
+          <h2 data-reveal class="text-sm uppercase tracking-[0.14em] text-muted-foreground">01 · About</h2>
+          <!-- Scroll fill (useReveals, data-reveal="fill"): words light up as you read down. -->
+          <p data-reveal="fill" class="mt-8 max-w-4xl text-2xl font-medium leading-snug sm:text-3xl md:text-4xl">
             Hardeep Kumar. I write software: websites, games, and AI things that run on my own machine. Django and
             Python first, then Vue and Nuxt. A game on itch.io. Local LLMs and Stable Diffusion when I'm curious what
             they'll do. Based in Jammu.
           </p>
+          <!-- Owner's AI-generated image, source: https://civitai.com/images/25126355 -->
+          <NuxtImg
+            src="/avatar.webp"
+            alt="An image I generated with Stable Diffusion"
+            data-reveal
+            width="176"
+            height="257"
+            class="mt-12 h-auto w-28 rounded-lg border border-border md:w-32"
+          />
         </div>
       </section>
 
       <!-- 3. Things I've built -->
       <section id="built" class="halo px-[6vw] py-32">
         <div class="sect-rule mx-auto max-w-5xl">
-          <h2 data-reveal="words" class="font-display text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">Things I've built</h2>
-          <ul class="mt-12 border-t border-border">
-            <li v-for="item in built" :key="item.title" data-reveal>
+          <SectionArc />
+          <h2 data-reveal class="text-sm uppercase tracking-[0.14em] text-muted-foreground">02 · Things I've built</h2>
+          <ul class="mt-10 border-t border-border">
+            <li v-for="(item, i) in built" :key="item.title" data-reveal>
               <component
                 :is="item.href ? 'a' : 'div'"
                 :href="item.href"
                 :target="item.href ? '_blank' : undefined"
                 :rel="item.href ? 'noopener' : undefined"
-                class="group grid gap-3 border-b border-border px-4 py-8 md:grid-cols-[14rem_1fr_9rem] md:gap-10"
+                class="group grid grid-cols-[2rem_minmax(0,1fr)] items-baseline gap-x-6 gap-y-3 border-b border-border px-4 py-7 md:grid-cols-[2.5rem_minmax(0,1fr)_9rem]"
                 :class="item.href ? 'beam-row' : ''"
               >
-                <h3 class="font-display text-lg font-semibold">{{ item.title }}</h3>
+                <span class="text-sm tabular-nums text-muted-foreground transition-colors group-hover:text-[var(--sp-main)] group-[.is-active]:text-[var(--sp-main)]">{{ String(i + 1).padStart(2, '0') }}</span>
                 <div>
-                  <p class="max-w-xl leading-relaxed">{{ item.text }}</p>
-                  <p v-if="item.stack" class="mt-3 text-sm text-muted-foreground">{{ item.stack }}</p>
+                  <h3 class="font-display text-2xl font-semibold tracking-tight sm:text-3xl">{{ item.title }}</h3>
+                  <!-- Desktop: the description opens on hover or focus (or when active on touch tablets). Phones keep it open. -->
+                  <div class="md:grid md:grid-rows-[0fr] md:transition-[grid-template-rows] md:duration-500 md:group-hover:grid-rows-[1fr] md:group-focus-visible:grid-rows-[1fr] md:group-[.is-active]:grid-rows-[1fr]">
+                    <div class="md:overflow-hidden md:opacity-0 md:transition-opacity md:duration-500 md:group-hover:opacity-100 md:group-focus-visible:opacity-100 md:group-[.is-active]:opacity-100">
+                      <p class="mt-3 max-w-xl leading-relaxed">{{ item.text }}</p>
+                      <p v-if="item.stack" class="mt-3 text-sm text-muted-foreground">{{ item.stack }}</p>
+                    </div>
+                  </div>
                 </div>
                 <span
                   v-if="item.href"
-                  class="inline-flex items-start gap-1 text-sm font-semibold text-[var(--sp-accent)] md:justify-end"
+                  class="col-start-2 inline-flex items-start gap-1 text-sm font-semibold text-[var(--sp-accent)] md:col-start-3 md:justify-end"
                 >
                   {{ item.cta }}
                   <RiArrowRightUpLine class="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
@@ -303,30 +336,53 @@ const links = [
 
       <!-- 4. Now -->
       <section id="now" class="halo px-[6vw] pb-8 pt-16">
-        <div class="sect-rule mx-auto grid max-w-5xl gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-16">
-          <h2 data-reveal="words" class="font-display text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">Now</h2>
-          <div data-reveal>
-            <p class="text-lg md:pt-4 md:text-xl">Building this site.</p>
-            <p class="mt-3 text-sm text-muted-foreground">Updated December 2026</p>
-          </div>
+        <div class="sect-rule mx-auto max-w-5xl">
+          <SectionArc />
+          <h2 data-reveal class="text-sm uppercase tracking-[0.14em] text-muted-foreground">03 · Now</h2>
+          <!-- A short log, newest first: thin line, one dot per entry (the newest glows orange). -->
+          <ol data-reveal class="relative mt-10 max-w-2xl border-l border-border pl-8">
+            <li v-for="(n, i) in now" :key="n.date" class="relative pb-9 last:pb-0">
+              <span
+                class="absolute -left-[2.35rem] top-2 size-2.5 rounded-full"
+                :class="i === 0
+                  ? 'bg-[var(--sp-accent)] shadow-[0_0_14px_var(--sp-accent)]'
+                  : 'bg-[var(--sp-main)] opacity-70'"
+              />
+              <p class="text-sm text-muted-foreground">{{ n.date }}</p>
+              <p class="mt-1 text-lg md:text-xl">{{ n.text }}</p>
+            </li>
+          </ol>
         </div>
       </section>
 
       <!-- 5. Writing -->
       <section id="writing" class="halo px-[6vw] py-16">
-        <div class="sect-rule mx-auto grid max-w-5xl gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-16">
-          <h2 data-reveal="words" class="font-display text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">Writing</h2>
-          <!-- Reserved slot: latest posts replace this line once the blog exists. -->
-          <div data-reveal class="min-h-12 md:pt-4">
-            <p class="text-lg text-muted-foreground">Nothing yet.</p>
-          </div>
+        <div class="sect-rule mx-auto max-w-5xl">
+          <SectionArc />
+          <h2 data-reveal class="text-sm uppercase tracking-[0.14em] text-muted-foreground">04 · Writing</h2>
+          <!-- Placeholder posts (owner's call): the blog does not exist yet. Replace with the latest posts from it. -->
+          <ul data-reveal class="mt-10 border-t border-border">
+            <li
+              v-for="post in posts"
+              :key="post.title"
+              class="grid items-baseline gap-x-10 gap-y-1 border-b border-border px-4 py-6 md:grid-cols-[9rem_minmax(0,1fr)_auto]"
+            >
+              <p class="text-sm text-muted-foreground">{{ post.date }}</p>
+              <div>
+                <h3 class="font-display text-xl font-semibold tracking-tight md:text-2xl">{{ post.title }}</h3>
+                <p class="mt-2 max-w-xl text-muted-foreground">{{ post.text }}</p>
+              </div>
+              <span class="mt-2 w-fit rounded-full border border-border px-3 py-1 text-xs text-muted-foreground md:mt-0">Soon</span>
+            </li>
+          </ul>
         </div>
       </section>
 
       <!-- 6. Find me -->
       <section id="find-me" class="halo px-[6vw] py-32">
         <div class="sect-rule mx-auto max-w-5xl">
-          <h2 data-reveal="words" class="font-display text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">Find me</h2>
+          <SectionArc />
+          <h2 data-reveal class="text-sm uppercase tracking-[0.14em] text-muted-foreground">05 · Find me</h2>
 
           <!--
             The links orbit the avatar. A light streak runs from each icon to the centre along a curved path

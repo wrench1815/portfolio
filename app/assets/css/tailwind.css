@@ -144,27 +144,21 @@
 .beam-row::after {
   filter: blur(7px);
 }
-.beam-row:hover {
+.beam-row:hover,
+.beam-row.is-active {
   --wash: 9%;
   border-bottom-color: transparent;
 }
 .beam-row:hover::before,
-.beam-row:hover::after {
+.beam-row:hover::after,
+.beam-row.is-active::before,
+.beam-row.is-active::after {
   opacity: 1;
   animation-play-state: running;
 }
-/* Hairline above a section's content, fading to the right. */
+/* Anchor for SectionArc (components/SectionArc.vue), the horizon arc above a section. */
 .sect-rule {
   position: relative;
-}
-.sect-rule::before {
-  content: '';
-  position: absolute;
-  inset: -3.5rem 0 auto;
-  height: 1px;
-  background: linear-gradient(90deg, var(--sp-main), transparent 70%);
-  opacity: 0.55;
-  pointer-events: none;
 }
 
 /* CLASSIC theme wipe (toggle-theme-classic.ts, not wired). The script redraws a squiggly outline every
