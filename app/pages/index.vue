@@ -280,8 +280,8 @@ const links = [
                 :href="item.href"
                 :target="item.href ? '_blank' : undefined"
                 :rel="item.href ? 'noopener' : undefined"
-                class="group grid gap-3 border-b border-border px-2 py-8 transition-colors md:grid-cols-[14rem_1fr_9rem] md:gap-10"
-                :class="item.href ? 'hover:bg-card' : ''"
+                class="group grid gap-3 border-b border-border px-4 py-8 md:grid-cols-[14rem_1fr_9rem] md:gap-10"
+                :class="item.href ? 'beam-row' : ''"
               >
                 <h3 class="font-display text-lg font-semibold">{{ item.title }}</h3>
                 <div>

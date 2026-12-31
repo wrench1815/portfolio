@@ -84,6 +84,75 @@
     0 0 28px var(--sp-bg),
     0 0 44px var(--sp-bg);
 }
+/* Beam border (Built rows): a light streak circles a rounded outline on hover. Pure CSS, no fill change.
+   The ring is a conic gradient masked down to its border; --beam-a is the animated start angle. */
+@property --beam-a {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+/* --wash is the fill strength: a registered property, so the gradient fades in instead of snapping. */
+@property --wash {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+@keyframes beam-spin {
+  to {
+    --beam-a: 360deg;
+  }
+}
+.beam-row {
+  position: relative;
+  border-radius: 0.75rem;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--sp-main) var(--wash), transparent),
+    color-mix(in srgb, var(--sp-tertiary) calc(var(--wash) * 0.7), transparent)
+  );
+  transition:
+    border-color 0.3s,
+    --wash 0.3s;
+}
+.beam-row::before,
+.beam-row::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--beam-a),
+    transparent 0 40%,
+    var(--sp-main) 72%,
+    var(--sp-accent) 96%,
+    transparent
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  opacity: 0;
+  transition: opacity 0.3s;
+  animation: beam-spin 2.4s linear infinite paused;
+  pointer-events: none;
+}
+/* Soft glow: the same ring, blurred. */
+.beam-row::after {
+  filter: blur(7px);
+}
+.beam-row:hover {
+  --wash: 9%;
+  border-bottom-color: transparent;
+}
+.beam-row:hover::before,
+.beam-row:hover::after {
+  opacity: 1;
+  animation-play-state: running;
+}
 /* Hairline above a section's content, fading to the right. */
 .sect-rule {
   position: relative;
