@@ -42,6 +42,8 @@ Rule: this is a complete rewrite. Nothing from the old site is reused or restore
 
 Decided and done. Aurora tokens are plain CSS variables mapped onto the shadcn-style names Inspira reads (`background`, `foreground`, `card`, `muted`, `border`, `primary`, `accent`) in `tailwind.css`. The `dark:` variant is tied to `data-mode="dark"`. Tokens in `space-theme.css` now apply at `:root` (and `.space`); the light override is `:root[data-mode='light']`. The switch is `ThemeToggle`, one of the two buttons in the corner controls hub (see below). It sets `data-mode` on `<html>` and saves it to `localStorage` (`theme-mode`). An inline head script in `nuxt.config.ts` restores the saved mode before first paint; dark is the default and the OS setting is ignored. The hero section carries `.space data-mode="dark"` so it stays dark in both modes.
 
+Home content (under the nav) stays pale-on-dark in both modes, because the sky and hero are dark in both: only the nav, corner controls and toggle change with the mode. See `light-mode-home-plan.md`.
+
 Three ways to animate the switch, chosen in the hero settings panel ("Theme animation", saved in `hero-settings` as `themeAnim`):
 
 - **Hyperspace jump** (default, `app/utils/toggle-theme.ts`, shader `app/shaders/warp-jump.ts`): an `ogl` star tunnel on a transparent overlay canvas. Stars streak into the toggle, a flash covers the swap, then they fly back out. `warmThemeWipe()` compiles the shader on idle, only while jump is the saved choice.

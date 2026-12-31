@@ -3,8 +3,8 @@
   "type": "module",
   "scripts": {
     "build": "nuxt build",
-    "dev": "nuxt dev -p 3001",
-    "dev:win": "nuxt dev -p 3001",
+    "dev": "nuxt dev",
+    "dev:win": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",

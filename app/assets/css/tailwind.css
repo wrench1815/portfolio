@@ -74,6 +74,30 @@
   --font-mono: 'Fira Code', monospace;
 }
 
+/* Type-led sections: no boxes. The text carries a soft halo in the page background colour so it stays legible
+   over the sky in both modes (dark halo behind light text, pale halo behind ink text). */
+.halo {
+  text-shadow:
+    0 0 3px var(--sp-bg),
+    0 0 8px var(--sp-bg),
+    0 0 16px var(--sp-bg),
+    0 0 28px var(--sp-bg),
+    0 0 44px var(--sp-bg);
+}
+/* Hairline above a section's content, fading to the right. */
+.sect-rule {
+  position: relative;
+}
+.sect-rule::before {
+  content: '';
+  position: absolute;
+  inset: -3.5rem 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, var(--sp-main), transparent 70%);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
 /* CLASSIC theme wipe (toggle-theme-classic.ts, not wired). The script redraws a squiggly outline every
    frame: it clips the page (--theme-clip) and is stroked as the ring. --theme-r is the animated base radius. */
 @property --theme-r {
