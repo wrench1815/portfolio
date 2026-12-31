@@ -606,9 +606,9 @@ void main() {
 
 // Still backdrop: the sky as seamless tiles (StillBackdrop.vue), drawn once and repeated by CSS. Flat
 // coordinates u in 0..1 over the tile, every noise lattice and star grid wrapped so the edges match. Mode 0 is
-// the opaque base (nebula and the two fixed star layers, as in the live sky); mode 1 is the big moving star
-// layer on transparent. Same colours, gates and star shapes as the live sky; the nebula's diagonal band is a
-// periodic cosine instead of a direction, and stars are not darkened by dust in mode 1. uTile is the tile's
+// the nebula alone (opaque, screen-blended by CSS, drawn at a fraction of the resolution since it is soft); mode 1 is
+// the big stars and mode 2 the two fine star layers, both on transparent. Same colours, gates and star shapes as the live sky; the nebula's diagonal band is a
+// periodic cosine instead of a direction, and the stars are separate tiles, so dust does not darken them. uTile is the tile's
 // size in CSS px, so star sizes match the live backdrop at any render scale.
 export const skyTileFragment = /* glsl */ `#version 300 es
 #define SKY_INTRO 1.0
@@ -623,7 +623,7 @@ precision highp float;
 precision highp int;
 uniform vec2 uRes; // tile, drawing-buffer px
 uniform float uTile; // tile size, CSS px
-uniform int uMode; // 0 base, 1 moving star layer
+uniform int uMode; // 0 nebula, 1 big stars, 2 fine stars
 uniform int uOct;
 uniform float uTime;
 uniform vec2 uCam;
@@ -676,7 +676,7 @@ vec3 starTile(vec2 u, float n, float seed, float density, float szk) {
   c = mix(c, ACCENT, step(0.93, tmp) * 0.8);
   return c * s * tw * (0.35 + 7.0 * mag * mag * mag);
 }
-vec3 tileBase(vec2 u) {
+vec3 tileNeb(vec2 u) {
   int o = uOct;
   vec3 q = vec3(u * 3.0, 0.7);
   vec2 p3 = vec2(3.0);
@@ -692,16 +692,22 @@ vec3 tileBase(vec2 u) {
     + TERT * smoothstep(MAG_LO, MAG_HI, w.y) * n * MAG_GAIN
     + ACCENT * smoothstep(ORG_LO, ORG_HI, w.z) * n * ORG_GAIN;
   neb *= (0.22 + band * 1.7) * (1.0 - 0.5 * dust) * 0.2 * NEB_GAIN;
-  vec3 st = starTile(u, floor(uTile / 30.0 + 0.5), 11.0, 0.09, 0.5);
-  if (uOct > 2) st += starTile(u, floor(uTile / 17.0 + 0.5), 23.0, 0.10, 0.45);
-  st *= (1.0 - 0.9 * dust) * (1.0 + 1.5 * band);
-  return BG + neb + st;
+  return neb;
 }
 void main() {
   vec2 u = gl_FragCoord.xy / uRes;
-  vec3 col = uMode == 0 ? tileBase(u) : starTile(u, floor(uTile / 60.0 + 0.5), 0.0, 0.07, 0.28);
+  vec3 col;
+  if (uMode == 0) {
+    col = tileNeb(u);
+  } else if (uMode == 1) {
+    col = starTile(u, floor(uTile / 60.0 + 0.5), 0.0, 0.07, 0.28);
+  } else {
+    col = starTile(u, floor(uTile / 30.0 + 0.5), 11.0, 0.09, 0.5);
+    if (uOct > 2) col += starTile(u, floor(uTile / 17.0 + 0.5), 23.0, 0.10, 0.45);
+  }
   col = pow(1.0 - exp(-col), vec3(1.0 / 2.2));
-  // Mode 1 is premultiplied: alpha is the brightest channel, so the colour never exceeds it.
+  // Mode 0 (nebula) is opaque, black where empty, and meant to be screen-blended over the page colour. Modes 1 and 2
+  // (stars) are premultiplied: alpha is the brightest channel, so the colour never exceeds it.
   outColor = vec4(col, uMode == 0 ? 1.0 : max(col.r, max(col.g, col.b)));
 }
 `
