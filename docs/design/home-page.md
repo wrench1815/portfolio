@@ -1,6 +1,6 @@
 # Home page plan
 
-Status: shell built (commit `1095a8e`): all six sections, nav, footer, copy as decided. Hero built, with its settings popover (see `landing-page.md`). The light/dark switch is built (see `design-system-plan.md`, section 3). Not built yet: scroll fall-in and section reveals, Open Graph image, and the other pages. The hero is specified separately in `landing-page.md`; this file covers the whole page around it. Direction and tokens come from `design-system-plan.md` and `palette.md`.
+Status: shell built (commit `1095a8e`): all six sections, nav, footer, copy as decided. Hero built, with its settings popover (see `landing-page.md`). The light/dark switch is built (see `design-system-plan.md`, section 3). The scroll fall-in and the section reveals are built (section 5). Not built yet: Open Graph image, page transitions and the other pages. The hero is specified separately in `landing-page.md`; this file covers the whole page around it. Direction and tokens come from `design-system-plan.md` and `palette.md`.
 
 Skills applied: `build-awwwards-quality-sites` (direction, motion, assets), `no-ai-design-slop` (section and content gates), `cinematic-gsap-lenis-motion-system` (scroll choreography), `inspira-ui` (only where a section needs an effect). Run `audit-ai-design-slop` on the finished page.
 
@@ -50,7 +50,8 @@ Nav: minimal, fixed, anchors to sections plus a Blog link once it exists (floati
 
 - Hero: orbit on pointer, one-time intro sequence (name, line, call to action), scroll drives the fall-in.
 - Sections 2 to 6: blur-in reveal on enter, word-by-word for headings only. Body copy reveals as a block.
-- Nothing is pinned except what the fall-in needs. Scrub only the fall-in.
+- Nothing is pinned except what the fall-in needs. Scrub only the fall-in. In shader mode the sections sit on a fixed starfield and nebula backdrop, and the empty stretch between the hero and About is a scroll-driven star rush (see `landing-page.md` section 7). Light mode, Still and Off keep the plain background.
+- Built: `app/composables/useReveals.ts`. Everything is visible in the markup; `gsap.from` adds the hidden start state on the client, so a failed script or trigger never leaves content hidden. `data-reveal` on an element blurs and rises it at `top 88%`, every time it enters (it resets when fully out of view) (`data-delay` offsets it); `data-reveal="words"` splits a heading into words (stagger 0.07 s). Covered: the five section headings, the About text and avatar, each Built row, Now, the Writing slot and the Find me orbit. The triggers live in one `gsap.context`, reverted on unmount (which restores the heading text), so a route change leaves nothing behind. Inline styles are cleared after each reveal so no filter or layer stays on the page. The fall-in is described in `landing-page.md` section 7.
 - No marquee, no custom cursor and no extra parallax unless a later pass finds the page flat.
 
 ## 6. Out of scope
@@ -91,7 +92,7 @@ Link: `https://wrench1815.itch.io/dead-end-dailies`. Optional image: one screens
 
 > I build things: websites, games, the occasional AI experiment.
 
-Call to action: "Fall in" with a down arrow.
+Call to action: "Fall in" with a down arrow that bobs. It scrolls to About with an eased 2.8 s `lenis.scrollTo`.
 
 **Web projects (draft copy, projects decided)**
 
@@ -123,6 +124,6 @@ Owner's own AI-generated image, saved as `public/avatar.webp` (1664x2432, WebP q
 1. Partly done: self-hosted fonts are in; the light/dark mode switch is built (`design-system-plan.md`, section 3).
 2. Done: `app/pages/index.vue` with the six sections as static content and the nav.
 3. Done: hero shader and intro (`landing-page.md`). The hero settings popover was audited with `audit-ai-design-slop` and fixed (mobile overlap, colour roles, scrollbar, FPS debug removed).
-4. Not started: scroll fall-in and section reveals.
+4. Done: scroll fall-in and section reveals.
 5. Partly done: page title and description are set; the Open Graph image is not.
 6. Not started: `pnpm build`, then check desktop and mobile widths for clipping and overflow, then run `audit-ai-design-slop` on the whole page.

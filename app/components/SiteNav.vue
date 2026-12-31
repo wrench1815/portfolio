@@ -15,7 +15,8 @@ const { $lenis } = useNuxtApp()
 // Home: scroll with Lenis. Elsewhere: navigate to the hash and let Nuxt's router scroll to it
 // (an instant jump on arrival; a custom page:finish scroll got overridden by the router).
 async function goToSection(id: string) {
-  if (route.path === '/') return $lenis.scrollTo(`#${id}`)
+  // The hero is pinned for the fall-in, so its own position moves with the scroll: the top is always 0.
+  if (route.path === '/') return $lenis.scrollTo(id === 'horizon' ? 0 : `#${id}`)
   await navigateTo({ path: '/', hash: `#${id}` })
 }
 
@@ -30,7 +31,7 @@ const activeId = useActiveSection(['horizon', ...items.map((i) => i.id)])
   <nav
     class="fixed left-1/2 top-4 z-50 hidden -translate-x-1/2 items-center gap-4 rounded-full border border-border bg-background/60 py-1.5 pl-5 pr-1.5 backdrop-blur-md md:flex"
   >
-    <a href="/#horizon" @click.prevent="goToSection('horizon')" class="whitespace-nowrap font-display text-sm font-bold tracking-tight">Hardeep Kumar</a>
+    <a href="/#horizon" @click.prevent.stop="goToSection('horizon')" class="whitespace-nowrap font-display text-sm font-bold tracking-tight">Hardeep Kumar</a>
     <NavTrack :items="items" :active-id="activeId" @select="goToSection" />
   </nav>
 
@@ -39,7 +40,7 @@ const activeId = useActiveSection(['horizon', ...items.map((i) => i.id)])
   <a
     href="/#horizon"
     class="fixed left-[6vw] top-4 z-50 inline-flex h-11 items-center rounded-full border border-border bg-background/60 px-4 font-display text-sm font-bold tracking-tight backdrop-blur-md transition-opacity duration-300 md:hidden"
-    @click.prevent="goToSection('horizon')"
+    @click.prevent.stop="goToSection('horizon')"
     :class="activeId === 'horizon' ? 'pointer-events-none opacity-0' : 'opacity-100'"
   >
     Hardeep Kumar

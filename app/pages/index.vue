@@ -31,6 +31,12 @@ const assetsReady = computed(
 const autoOff = ref(false)
 // True once the shader canvas fully covers the poster: the poster then stops animating and updating.
 const shaderLive = ref(false)
+// The sky below the hero (backdrop-quality-plan.md): the shader backdrop while the hero's shader is live
+// (any setting but Off), the CSS backdrop wherever the hero poster shows, or when the backdrop itself gave up.
+const backdropOff = ref(false)
+const bgPoster = ref<{ $el: HTMLElement }>()
+const showBgPoster = computed(() => !shaderLive.value || backdropOff.value)
+const backdropLive = computed(() => shaderLive.value && quality.value !== 'off' && !backdropOff.value)
 // HorizonHero switches between Low, Medium, High and Auto in place. It remounts (new key) only for Still,
 // or when it was started on Low (a 256 particle grid) and the new tier needs the 512 one. Anything that
 // remounts, and Off, brings the poster back until the shader is live again.
@@ -38,6 +44,7 @@ const heroKey = ref(0)
 const smallGrid = ref(false)
 watch(quality, (q, old) => {
   autoOff.value = false
+  backdropOff.value = false
   const remount = q === 'still' || old === 'still' || (smallGrid.value && q !== 'low')
   if (remount) heroKey.value++
   if (remount || q === 'off') shaderLive.value = false
@@ -48,8 +55,10 @@ watch(quality, (q, old) => {
 onMounted(() => {
   const el = posterEl.value
   if (!el) return
-  const qx = gsap.quickTo(el, '--px', { duration: 1.4, ease: 'power3.out' })
-  const qy = gsap.quickTo(el, '--py', { duration: 1.4, ease: 'power3.out' })
+  // The hero poster and the CSS backdrop below it share the parallax.
+  const els = [el, bgPoster.value?.$el].filter(Boolean) as HTMLElement[]
+  const qx = gsap.quickTo(els, '--px', { duration: 1.4, ease: 'power3.out' })
+  const qy = gsap.quickTo(els, '--py', { duration: 1.4, ease: 'power3.out' })
   // Any mouse or pen, whatever the device reports as its primary pointer (touch screens on laptops).
   const move = (e: PointerEvent) => {
     if (e.pointerType === 'touch') return
@@ -57,7 +66,19 @@ onMounted(() => {
     qy((e.clientY / window.innerHeight - 0.5) * 2)
   }
   window.addEventListener('pointermove', move, { passive: true })
-  onBeforeUnmount(() => window.removeEventListener('pointermove', move))
+  // Scroll drift of the CSS backdrop's star layers (BackdropPoster.vue): --sy is the scroll in px, written
+  // only while that backdrop is showing.
+  const bg = bgPoster.value?.$el
+  const drift = () => {
+    if (bg && showBgPoster.value) bg.style.setProperty('--sy', String(Math.round(scrollY)))
+  }
+  window.addEventListener('scroll', drift, { passive: true })
+  watch(showBgPoster, drift)
+  drift()
+  onBeforeUnmount(() => {
+    window.removeEventListener('pointermove', move)
+    window.removeEventListener('scroll', drift)
+  })
   // Phones and tablets only (touch is the primary input); touch-screen laptops keep the mouse.
   if (isTouch()) {
     // Own smoothing instead of a tween per frame: no style writes once the value has settled, and
@@ -70,15 +91,18 @@ onMounted(() => {
     })
     io.observe(el)
     const follow = (_t: number, dtMs: number) => {
-      if (!heroTilt.on || !visible || shaderLive.value || document.hidden) return
+      // Runs while a poster is showing: the hero's (on screen, shader not live) or the CSS backdrop below.
+      if (!heroTilt.on || document.hidden || !((visible && !shaderLive.value) || showBgPoster.value)) return
       const k = 1 - Math.exp(-dtMs * 0.004)
       const nx = cx + (heroTilt.x - cx) * k
       const ny = cy + (heroTilt.y - cy) * k
       if (Math.abs(nx - cx) + Math.abs(ny - cy) < 0.002) return
       cx = nx
       cy = ny
-      el.style.setProperty('--px', cx.toFixed(3))
-      el.style.setProperty('--py', cy.toFixed(3))
+      for (const t of els) {
+        t.style.setProperty('--px', cx.toFixed(3))
+        t.style.setProperty('--py', cy.toFixed(3))
+      }
     }
     gsap.ticker.add(follow)
     onBeforeUnmount(() => {
@@ -93,6 +117,19 @@ onMounted(() => {
     onBeforeUnmount(stopHeroTilt)
   }
 })
+// Scroll fall-in: only with a live, animating shader (not Still, Off or the poster).
+const sectionEl = ref<HTMLElement>()
+const textEl = ref<HTMLElement>()
+const fallActive = computed(() => shaderLive.value && quality.value !== 'still' && quality.value !== 'off')
+useHeroFall(sectionEl, textEl, posterEl, fallActive)
+// Lenis' default anchor jump is too abrupt across the whole fall-in: take the long way down.
+const { $lenis } = useNuxtApp()
+const fallIn = () => $lenis.scrollTo('#about', { duration: 2.8, easing: (t: number) => 1 - Math.pow(1 - t, 3) })
+const voidEl = ref<HTMLCanvasElement>()
+useFallVoid(voidEl, () => document.getElementById('about'), fallActive)
+const mainEl = ref<HTMLElement>()
+useReveals(mainEl)
+
 const tagline = 'I build things: websites, games, the occasional AI experiment.'.split(' ')
 
 useSeoMeta({
@@ -149,10 +186,15 @@ const links = [
     <HomeLoader :ready="assetsReady" :entered="entered" @enter="entered = true" />
     <HeroSettings />
     <HeroPull :enabled="settings.pull" />
-    <main>
+    <SpaceBackdrop v-if="backdropLive && quality !== 'still'" :quality="quality as 'auto' | 'low' | 'medium' | 'high'" @off="backdropOff = true" />
+    <StillBackdrop v-if="backdropLive && quality === 'still'" @off="backdropOff = true" />
+    <BackdropPoster ref="bgPoster" :hidden="!showBgPoster" />
+    <!-- The fall between the hero and About (useFallVoid): sits behind the content, shown only in its range. -->
+    <canvas v-if="fallActive" ref="voidEl" class="pointer-events-none fixed inset-0 -z-[5] hidden size-full" aria-hidden="true" />
+    <main ref="mainEl">
       <!-- 1. Horizon -->
       <!-- The hero stays a dark window into space in both modes: .space + data-mode="dark" re-declares the dark tokens here. -->
-      <section id="horizon" class="space relative flex min-h-svh items-end overflow-hidden !bg-transparent px-[6vw] pb-[12svh] pt-32" data-mode="dark">
+      <section id="horizon" ref="sectionEl" class="space relative flex min-h-svh items-end overflow-hidden !bg-transparent px-[6vw] pb-[12svh] pt-32" data-mode="dark">
         <!--
           Mount point for the ogl canvas (landing-page.md). The CSS gradient is the still frame for
           load time and when WebGL2 is missing or the context is lost.
@@ -160,8 +202,8 @@ const links = [
         <div
           ref="posterEl"
           data-hero-canvas
-          class="hero-fallback absolute inset-0"
-          :class="{ 'poster-hidden': shaderLive }"
+          class="hero-fallback hero-through absolute inset-0"
+          :class="{ 'poster-hidden': shaderLive, 'hero-fade': quality === 'still' }"
         >
           <div class="poster-stars poster-stars-far" aria-hidden="true" />
           <div class="poster-stars poster-stars-near" aria-hidden="true" />
@@ -178,8 +220,9 @@ const links = [
             @live="shaderLive = $event"
           />
         </div>
+        <div ref="textEl" class="relative">
         <div
-          class="relative max-w-5xl transition-[opacity,filter] duration-700"
+          class="max-w-5xl transition-[opacity,filter] duration-700"
           :class="settings.hideText ? 'pointer-events-none opacity-0 blur-md' : ''"
         >
           <HeroName class="block font-display text-[clamp(2.75rem,10vw,9rem)] font-extrabold leading-[0.95] tracking-tight" />
@@ -189,11 +232,13 @@ const links = [
           <a
             href="#about"
             data-pull
+            @click.prevent.stop="fallIn"
             class="mt-10 inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 font-semibold text-accent-foreground transition-colors hover:bg-[var(--sp-accent-hover)]"
           >
             Fall in
-            <RiArrowDownLine class="size-5" />
+            <RiArrowDownLine class="size-5 animate-bob" />
           </a>
+        </div>
         </div>
       </section>
 
@@ -201,8 +246,8 @@ const links = [
       <section id="about" class="px-[6vw] py-32">
         <div class="mx-auto grid max-w-5xl gap-12 md:grid-cols-[1fr_auto] md:gap-20">
           <div>
-            <h2 class="font-display text-3xl font-bold tracking-tight sm:text-4xl">About</h2>
-            <p class="mt-8 max-w-[34rem] text-lg leading-relaxed">
+            <h2 data-reveal="words" class="font-display text-3xl font-bold tracking-tight sm:text-4xl">About</h2>
+            <p data-reveal class="mt-8 max-w-[34rem] text-lg leading-relaxed">
               Hardeep Kumar. I write software: websites, games, and AI things that run on my own machine. Django and
               Python first, then Vue and Nuxt. A game on itch.io. Local LLMs and Stable Diffusion when I'm curious what
               they'll do. Based in Jammu.
@@ -212,6 +257,8 @@ const links = [
           <NuxtImg
             src="/avatar.webp"
             alt="An image I generated with Stable Diffusion"
+            data-reveal
+            data-delay="0.15"
             width="176"
             height="257"
             class="h-auto w-36 rounded-lg border border-border md:w-44"
@@ -222,9 +269,9 @@ const links = [
       <!-- 3. Things I've built -->
       <section id="built" class="px-[6vw] py-32">
         <div class="mx-auto max-w-5xl">
-          <h2 class="font-display text-3xl font-bold tracking-tight sm:text-4xl">Things I've built</h2>
+          <h2 data-reveal="words" class="font-display text-3xl font-bold tracking-tight sm:text-4xl">Things I've built</h2>
           <ul class="mt-12 border-t border-border">
-            <li v-for="item in built" :key="item.title">
+            <li v-for="item in built" :key="item.title" data-reveal>
               <component
                 :is="item.href ? 'a' : 'div'"
                 :href="item.href"
@@ -254,18 +301,20 @@ const links = [
       <!-- 4. Now -->
       <section id="now" class="px-[6vw] pb-8 pt-16">
         <div class="mx-auto max-w-5xl">
-          <h2 class="font-display text-3xl font-bold tracking-tight sm:text-4xl">Now</h2>
-          <p class="mt-8 text-lg">Building this site.</p>
-          <p class="mt-3 text-sm text-muted-foreground">Updated December 2026</p>
+          <h2 data-reveal="words" class="font-display text-3xl font-bold tracking-tight sm:text-4xl">Now</h2>
+          <div data-reveal>
+            <p class="mt-8 text-lg">Building this site.</p>
+            <p class="mt-3 text-sm text-muted-foreground">Updated December 2026</p>
+          </div>
         </div>
       </section>
 
       <!-- 5. Writing -->
       <section id="writing" class="px-[6vw] py-16">
         <div class="mx-auto max-w-5xl">
-          <h2 class="font-display text-3xl font-bold tracking-tight sm:text-4xl">Writing</h2>
+          <h2 data-reveal="words" class="font-display text-3xl font-bold tracking-tight sm:text-4xl">Writing</h2>
           <!-- Reserved slot: latest posts replace this line once the blog exists. -->
-          <div class="mt-8 min-h-12">
+          <div data-reveal class="mt-8 min-h-12">
             <p class="text-lg text-muted-foreground">Nothing yet.</p>
           </div>
         </div>
@@ -274,13 +323,13 @@ const links = [
       <!-- 6. Find me -->
       <section id="find-me" class="px-[6vw] py-32">
         <div class="mx-auto max-w-5xl">
-          <h2 class="font-display text-3xl font-bold tracking-tight sm:text-4xl">Find me</h2>
+          <h2 data-reveal="words" class="font-display text-3xl font-bold tracking-tight sm:text-4xl">Find me</h2>
 
           <!--
             The links orbit the avatar. A light streak runs from each icon to the centre along a curved path
             that has no line of its own, so the line only exists while the light passes. Hovering an icon pauses the ring, holds its beam on and shows its name.
           -->
-          <div class="group/orbit relative mx-auto mt-16 grid size-[min(78vw,24rem)] place-items-center">
+          <div data-reveal class="group/orbit relative mx-auto mt-16 grid size-[min(78vw,24rem)] place-items-center">
             <!-- Owner's AI-generated image, source: https://civitai.com/images/25126355 -->
             <span class="relative z-10 block size-20 animate-blob overflow-hidden border border-border bg-card shadow-[0_0_40px_color-mix(in_srgb,var(--sp-main)_40%,transparent)]">
               <NuxtImg src="/avatar.webp" alt="" width="80" height="117" class="block size-full object-cover object-top" />
@@ -389,6 +438,13 @@ const links = [
     radial-gradient(ellipse 26% 10% at 92% 16%, rgb(0 194 168 / 0.18), transparent 70%),
     var(--sp-bg);
 }
+/* Still has no fall-in to fade the hero out and an opaque shader frame, so its bottom edge would meet the sky
+   below as a hard line. Fade it into the backdrop (fixed behind the page) instead. Only Still: the live tiers
+   have the fall-in, and Off and the poster are see-through (.hero-through). */
+.hero-fade {
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
 /* Once the shader fully covers the poster, drop it from rendering (no animations, no compositing). */
 .poster-hidden > :not(canvas) {
   display: none;
@@ -403,3 +459,20 @@ const links = [
 }
 </style>
 
+<style>
+/* The poster is see-through, so the CSS backdrop behind the page (BackdropPoster.vue) supplies the
+   base colour and the stars, one star field for the whole page with its scroll drift. The hero keeps its own
+   haze around the hole. The backdrop and the hero look the same in both modes. */
+/* Outranks the scoped .hero-fallback background. */
+:root .hero-fallback.hero-through {
+  background:
+    radial-gradient(ellipse 22% 9% at 18% 78%, rgb(0 194 168 / 0.2), transparent 70%),
+    radial-gradient(ellipse 26% 10% at 38% 62%, rgb(242 0 204 / 0.11), transparent 70%),
+    radial-gradient(ellipse 30% 11% at 56% 46%, rgb(0 194 168 / 0.22), transparent 70%),
+    radial-gradient(ellipse 24% 9% at 76% 30%, rgb(242 139 0 / 0.1), transparent 70%),
+    radial-gradient(ellipse 26% 10% at 92% 16%, rgb(0 194 168 / 0.18), transparent 70%);
+}
+:root .hero-through > .poster-stars {
+  display: none;
+}
+</style>

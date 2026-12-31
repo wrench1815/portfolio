@@ -1,6 +1,6 @@
 # Design system plan: portfolio rebuild
 
-Status: shell and hero are built on `chore/clean-ui`. Tokens, fonts, nav, layout, footer, the black hole hero and the home page sections exist (see section 10 for what is done). The light/dark mode switch is built (section 3). Still to build: page transitions, scroll fall-in and section reveals, the `/about`, `/experience` and `/project` pages, the Open Graph image, and the final quality pass.
+Status: shell and hero are built on `chore/clean-ui`. Tokens, fonts, nav, layout, footer, the black hole hero and the home page sections exist (see section 10 for what is done). The light/dark mode switch is built (section 3). Scroll fall-in and the home section reveals are built (see `landing-page.md` section 7 and `home-page.md` section 5). Still to build: page transitions (deferred until there is a second page), the `/about`, `/experience` and `/project` pages, the Open Graph image, and the final quality pass.
 Landing page (hero and sky) has its own spec: `landing-page.md`.
 Colour values and their logic: see `palette.md`.
 
@@ -110,11 +110,11 @@ Still to write: `TimelineItem` if `/experience` is built. The planned `SectionPa
 ## 10. Build order (bare bones, one section at a time, checked in the browser pane each time)
 
 1. Done: `space-theme.css` tokens (applied at `:root`), `tailwind.css` mapping (daisyUI removed), fonts self-hosted via `@nuxt/fonts` (families and weights in `nuxt.config.ts`), and the light/dark switch with its hyperspace-jump animation.
-2. Done except page transitions: nav, footer and the shared layout (`error.vue` uses it).
-3. Done except scroll fall-in: black hole and sky per `landing-page.md`, with the settings popover, poster fallback and tilt.
-4. Done (shell): all six home sections with the decided copy and the Find me orbit. Reveals are not built (see `home-page.md`).
+2. Done except page transitions: nav, footer and the shared layout (`error.vue` uses it). Page transitions are deferred on purpose: the site has one real page, so a transition would be dead code. Add one with the second page.
+3. Done: black hole and sky per `landing-page.md`, with the settings popover, poster fallback, tilt and the scroll fall-in.
+4. Done: all six home sections with the decided copy, the Find me orbit and the scroll reveals (`app/composables/useReveals.ts`). The page backdrop below the hero follows the Space quality setting (tiers, Auto, Still as tiled images, Off); see `backdrop-quality-plan.md`.
 5. Not started: `/about`, `/experience`, `/project`.
-6. Partly done: performance tiers, fallbacks and the home title and description are in. Still to do: Open Graph image, `pnpm build`, size checks, `audit-ai-design-slop` on the full page.
+6. Partly done: performance tiers, fallbacks and the home title and description are in. `pnpm build` passes, the mobile views (375 px) were checked in Off, Still and Auto, and `audit-ai-design-slop` was run on the full page (its one real finding: the Writing section is empty, "Nothing yet.", so hide it and its nav link until the first post; the Still sky tile repeat it flagged is fixed). Still to do: Open Graph image, size checks.
 7. Clean-up: remove unused Inspira components and unused dependencies (`@inspira-ui/plugins` if no Inspira component is used).
 
 Deferred: blog pages, project images, extra effects.
