@@ -135,7 +135,7 @@ const layers = computed(() => {
 </script>
 
 <template>
-  <div ref="root" class="still-backdrop" :class="{ 'is-on': ready }" aria-hidden="true">
+  <div ref="root" class="space still-backdrop" data-mode="dark" :class="{ 'is-on': ready }" aria-hidden="true">
     <div
       v-for="l in layers"
       :key="l.key"
@@ -187,8 +187,5 @@ const layers = computed(() => {
   background-repeat: repeat;
   transform: translate3d(0, mod(var(--sy, 0) * var(--k) * -1px, var(--p)), 0) var(--f, scale(1, 1));
   will-change: transform;
-}
-:root[data-mode='light'] .still-backdrop {
-  display: none; /* dark mode only, as the live backdrop */
 }
 </style>

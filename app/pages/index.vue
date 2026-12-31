@@ -460,11 +460,11 @@ const links = [
 </style>
 
 <style>
-/* Dark mode: the poster is see-through, so the CSS backdrop behind the page (BackdropPoster.vue) supplies the
+/* The poster is see-through, so the CSS backdrop behind the page (BackdropPoster.vue) supplies the
    base colour and the stars, one star field for the whole page with its scroll drift. The hero keeps its own
-   haze around the hole. Light mode has no backdrop and the hero is a dark window, so it keeps its own
-   opaque background and stars there. */
-:root:not([data-mode='light']) .hero-through {
+   haze around the hole. The backdrop and the hero look the same in both modes. */
+/* Outranks the scoped .hero-fallback background. */
+:root .hero-fallback.hero-through {
   background:
     radial-gradient(ellipse 22% 9% at 18% 78%, rgb(0 194 168 / 0.2), transparent 70%),
     radial-gradient(ellipse 26% 10% at 38% 62%, rgb(242 0 204 / 0.11), transparent 70%),
@@ -472,7 +472,7 @@ const links = [
     radial-gradient(ellipse 24% 9% at 76% 30%, rgb(242 139 0 / 0.1), transparent 70%),
     radial-gradient(ellipse 26% 10% at 92% 16%, rgb(0 194 168 / 0.18), transparent 70%);
 }
-:root:not([data-mode='light']) .hero-through > .poster-stars {
+:root .hero-through > .poster-stars {
   display: none;
 }
 </style>

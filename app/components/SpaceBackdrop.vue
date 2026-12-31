@@ -129,7 +129,6 @@ onMounted(async () => {
   const tick = (time: number) => {
     const dt = time - last
     last = time
-    if (document.documentElement.dataset.mode === 'light') return
     if (auto.value) probe(dt * 1000)
     if (heroTilt.on) {
       target.x = heroTilt.x
@@ -211,7 +210,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <canvas ref="el" class="space-backdrop" :class="{ 'is-on': on }" aria-hidden="true" />
+  <canvas ref="el" class="space space-backdrop" data-mode="dark" :class="{ 'is-on': on }" aria-hidden="true" />
 </template>
 
 <style>
@@ -227,8 +226,5 @@ onBeforeUnmount(() => {
 }
 .space-backdrop.is-on {
   opacity: 1;
-}
-:root[data-mode='light'] .space-backdrop {
-  display: none; /* dark mode only for now */
 }
 </style>

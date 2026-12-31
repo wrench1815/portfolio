@@ -7,14 +7,14 @@ defineProps<{ hidden: boolean }>()
 </script>
 
 <template>
-  <div class="backdrop-poster" :class="{ 'is-hidden': hidden }" aria-hidden="true">
+  <div class="space backdrop-poster" data-mode="dark" :class="{ 'is-hidden': hidden }" aria-hidden="true">
     <div class="poster-stars poster-stars-far" />
     <div class="poster-stars poster-stars-near" />
   </div>
 </template>
 
 <style>
-.backdrop-poster {
+.space.backdrop-poster {
   --px: 0;
   --py: 0;
   position: fixed;
@@ -44,10 +44,7 @@ defineProps<{ hidden: boolean }>()
   transform: translate(calc(var(--px) * -16px), calc(var(--py) * -14px + mod(var(--sy, 0) * -0.3px, 380px)));
 }
 /* Out of rendering while the shader backdrop is up (no layers to composite). */
-.backdrop-poster.is-hidden {
+.space.backdrop-poster.is-hidden {
   display: none;
-}
-:root[data-mode='light'] .backdrop-poster {
-  display: none; /* dark mode only, as the shader backdrop */
 }
 </style>
