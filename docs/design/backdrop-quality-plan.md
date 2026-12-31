@@ -2,6 +2,8 @@
 
 Status: built (steps 1 to 9; Auto's step-down was not exercised, see section 7). Read with `backdrop-plan.md` (what the backdrop is) and `landing-page.md` section 8 (the hero's tiers and settings). Where this plan conflicts with `backdrop-plan.md` ("Off, Still and light mode keep the plain background"), this plan wins for Off and Still. Light mode is unchanged: no backdrop.
 
+Update: the Still setting no longer draws a live frame. It is now rendered as tiled images (nebula layered three times, stars in their own tiles, scroll drift and cursor shift); where sections 2 to 7 say Still draws one frame at rest, the last two sections ("Still as tiled images" and "Layered nebula") are current. Auto's last step (hold one frame) is unchanged.
+
 ## 1. Goal
 
 The page backdrop should respond to every quality setting the way the hero does, in place and in step with the settings panel: Low, Medium, High pin a tier; Auto adapts and only steps down; Still draws one frame; Off is a CSS-only scene with no WebGL.
@@ -91,3 +93,12 @@ In Still the backdrop is no longer a WebGL canvas. `StillBackdrop.vue` draws two
 - Cost: one draw of about 2.6 MP, at the hero tier's render scale. If a tile takes over 400 ms the backdrop falls back to the CSS one (Off). Nothing is drawn per frame, and no context stays alive.
 - Differences from the live sky: the nebula band is a periodic cosine, not a direction, so the look is close but not identical. Tuned against the live Medium backdrop at the same scroll: magenta and orange gains cut (0.22 and 0.04) so the haze stays teal, fine layers at 34 and 60 cells per tile and big stars at 21, with star probabilities 0.09, 0.10 and 0.07 (half the live values, which read as busy at this scale) and radius factors 0.5, 0.45 and 0.28. The nebula was then toned down (gain 0.6, dust lanes darken by 0.5 instead of 0.85) because the contrast made the sky busy. Star radius is proportional to cell size, so each layer's size factor is set to keep its star size in px when the cell count changes.
 - To undo: render `SpaceBackdrop` for `still` again in `index.vue` and delete `StillBackdrop.vue` and `skyTileFragment`.
+- Cursor: the pointer shifts each tile layer opposite to it, 6 px (base) and 16 px (big stars) at the window edge, eased by a CSS transition on a wrapper (`.still-shift`) around each layer, so it never lags the scroll drift. No GPU work. Touch is ignored and the shift returns to 0 when the pointer leaves. There is no lens in Still: it would need a live GL patch and would soften the baked stars.
+
+### Layered nebula (replaces the single base tile)
+
+A single 1024 px base tile showed as a grid on very wide screens (the same diagonal blobs every 1024 px). The base is now three tiles: the nebula alone (opaque, 1024 px, drawn at half resolution since it is soft), the two fine star layers (transparent, 1024 px) and the big stars (transparent, 1280 px). The nebula is shown three times, screen-blended over `--sp-bg`: period 1.0, 1.41 and 1.9 times the tile, normal, mirrored and turned 180 degrees, at opacity 0.5, 0.4 and 0.3 and scroll fractions 0.12, 0.22 and 0.34. The periods do not line up, so no blob recurs at a fixed spacing. A mirrored or turned copy of a seamless tile still joins. Checked at 4K and 8K widths: no visible grid.
+
+- Cost: the nebula fbm, the expensive part, runs on a quarter of the pixels, so GPU time is lower than the single base tile. Memory is about the same (three decoded tiles: 512x512, 1024x1024 and 1280x1280).
+- Look: overlapping copies fill the dark gaps, so the haze is softer and more even than the single tile. To get structure back, lower the opacities of the second and third copies (`NEB_LAYERS` in `StillBackdrop.vue`).
+- Stars are no longer darkened by dust lanes or brightened by the band, since they are separate tiles.
