@@ -189,9 +189,12 @@ const links = [
     <SpaceBackdrop v-if="backdropLive && quality !== 'still'" :quality="quality as 'auto' | 'low' | 'medium' | 'high'" @off="backdropOff = true" />
     <StillBackdrop v-if="backdropLive && quality === 'still'" @off="backdropOff = true" />
     <BackdropPoster ref="bgPoster" :hidden="!showBgPoster" />
+    <!-- Dark plate under every backdrop. The backdrops fade out during the fall, and the page behind them is pale in light mode. -->
+    <div class="dark-plate space pointer-events-none fixed inset-0 -z-[11]" data-mode="dark" aria-hidden="true" />
     <!-- The fall between the hero and About (useFallVoid): sits behind the content, shown only in its range. -->
     <canvas v-if="fallActive" ref="voidEl" class="pointer-events-none fixed inset-0 -z-[5] hidden size-full" aria-hidden="true" />
-    <main ref="mainEl">
+    <!-- Home content stays pale-on-dark in both modes: .space + data-mode="dark" re-declares the dark tokens, like the hero. -->
+    <main ref="mainEl" class="space !bg-transparent" data-mode="dark">
       <!-- 1. Horizon -->
       <!-- The hero stays a dark window into space in both modes: .space + data-mode="dark" re-declares the dark tokens here. -->
       <section id="horizon" ref="sectionEl" class="space relative flex min-h-svh items-end overflow-hidden !bg-transparent px-[6vw] pb-[12svh] pt-32" data-mode="dark">
@@ -243,33 +246,33 @@ const links = [
       </section>
 
       <!-- 2. About -->
-      <section id="about" class="px-[6vw] py-32">
-        <div class="mx-auto grid max-w-5xl gap-12 md:grid-cols-[1fr_auto] md:gap-20">
+      <section id="about" class="halo px-[6vw] py-32">
+        <div class="sect-rule mx-auto grid max-w-5xl gap-10 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-16">
           <div>
-            <h2 data-reveal="words" class="font-display text-3xl font-bold tracking-tight sm:text-4xl">About</h2>
-            <p data-reveal class="mt-8 max-w-[34rem] text-lg leading-relaxed">
-              Hardeep Kumar. I write software: websites, games, and AI things that run on my own machine. Django and
-              Python first, then Vue and Nuxt. A game on itch.io. Local LLMs and Stable Diffusion when I'm curious what
-              they'll do. Based in Jammu.
-            </p>
+            <h2 data-reveal="words" class="font-display text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">About</h2>
+            <!-- Owner's AI-generated image, source: https://civitai.com/images/25126355 -->
+            <NuxtImg
+              src="/avatar.webp"
+              alt="An image I generated with Stable Diffusion"
+              data-reveal
+              data-delay="0.15"
+              width="176"
+              height="257"
+              class="mt-10 h-auto w-36 rounded-lg border border-border md:w-44"
+            />
           </div>
-          <!-- Owner's AI-generated image, source: https://civitai.com/images/25126355 -->
-          <NuxtImg
-            src="/avatar.webp"
-            alt="An image I generated with Stable Diffusion"
-            data-reveal
-            data-delay="0.15"
-            width="176"
-            height="257"
-            class="h-auto w-36 rounded-lg border border-border md:w-44"
-          />
+          <p data-reveal class="max-w-[34rem] text-lg leading-relaxed md:pt-4 md:text-xl">
+            Hardeep Kumar. I write software: websites, games, and AI things that run on my own machine. Django and
+            Python first, then Vue and Nuxt. A game on itch.io. Local LLMs and Stable Diffusion when I'm curious what
+            they'll do. Based in Jammu.
+          </p>
         </div>
       </section>
 
       <!-- 3. Things I've built -->
-      <section id="built" class="px-[6vw] py-32">
-        <div class="mx-auto max-w-5xl">
-          <h2 data-reveal="words" class="font-display text-3xl font-bold tracking-tight sm:text-4xl">Things I've built</h2>
+      <section id="built" class="halo px-[6vw] py-32">
+        <div class="sect-rule mx-auto max-w-5xl">
+          <h2 data-reveal="words" class="font-display text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">Things I've built</h2>
           <ul class="mt-12 border-t border-border">
             <li v-for="item in built" :key="item.title" data-reveal>
               <component
@@ -299,31 +302,31 @@ const links = [
       </section>
 
       <!-- 4. Now -->
-      <section id="now" class="px-[6vw] pb-8 pt-16">
-        <div class="mx-auto max-w-5xl">
-          <h2 data-reveal="words" class="font-display text-3xl font-bold tracking-tight sm:text-4xl">Now</h2>
+      <section id="now" class="halo px-[6vw] pb-8 pt-16">
+        <div class="sect-rule mx-auto grid max-w-5xl gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-16">
+          <h2 data-reveal="words" class="font-display text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">Now</h2>
           <div data-reveal>
-            <p class="mt-8 text-lg">Building this site.</p>
+            <p class="text-lg md:pt-4 md:text-xl">Building this site.</p>
             <p class="mt-3 text-sm text-muted-foreground">Updated December 2026</p>
           </div>
         </div>
       </section>
 
       <!-- 5. Writing -->
-      <section id="writing" class="px-[6vw] py-16">
-        <div class="mx-auto max-w-5xl">
-          <h2 data-reveal="words" class="font-display text-3xl font-bold tracking-tight sm:text-4xl">Writing</h2>
+      <section id="writing" class="halo px-[6vw] py-16">
+        <div class="sect-rule mx-auto grid max-w-5xl gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-16">
+          <h2 data-reveal="words" class="font-display text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">Writing</h2>
           <!-- Reserved slot: latest posts replace this line once the blog exists. -->
-          <div data-reveal class="mt-8 min-h-12">
+          <div data-reveal class="min-h-12 md:pt-4">
             <p class="text-lg text-muted-foreground">Nothing yet.</p>
           </div>
         </div>
       </section>
 
       <!-- 6. Find me -->
-      <section id="find-me" class="px-[6vw] py-32">
-        <div class="mx-auto max-w-5xl">
-          <h2 data-reveal="words" class="font-display text-3xl font-bold tracking-tight sm:text-4xl">Find me</h2>
+      <section id="find-me" class="halo px-[6vw] py-32">
+        <div class="sect-rule mx-auto max-w-5xl">
+          <h2 data-reveal="words" class="font-display text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">Find me</h2>
 
           <!--
             The links orbit the avatar. A light streak runs from each icon to the centre along a curved path
