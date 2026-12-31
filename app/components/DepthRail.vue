@@ -3,17 +3,30 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
 // Fixed rail at the right edge: a glowing mark sinks as the page scrolls (the thesis: you fall into the page).
 // Page scroll progress comes from a ScrollTrigger on Lenis' shared ticker (no second scroll listener); it is
-// written as --p (0..1) and the mark and label follow it in CSS.
+// written as --p (0..1) and the mark and label follow it in CSS. It also publishes --fall on <html> (see below).
 const rail = ref<HTMLElement>()
 let st: ScrollTrigger | undefined
+let lastFall = -1
 onMounted(() => {
   st = ScrollTrigger.create({
     start: 0,
     end: 'max',
-    onUpdate: (self) => rail.value?.style.setProperty('--p', self.progress.toFixed(4)),
+    onUpdate: (self) => {
+      rail.value?.style.setProperty('--p', self.progress.toFixed(4))
+      // --fall on <html> drives the footer stretch and horizon line (tailwind.css, default.vue). Rounded to 1%: it is inherited
+      // by the whole page, so write it at most 100 times per trip down, not every frame.
+      const f = Math.round(self.progress * 100) / 100
+      if (f !== lastFall) {
+        lastFall = f
+        document.documentElement.style.setProperty('--fall', String(f))
+      }
+    },
   })
 })
-onBeforeUnmount(() => st?.kill())
+onBeforeUnmount(() => {
+  st?.kill()
+  document.documentElement.style.removeProperty('--fall')
+})
 </script>
 
 <template>

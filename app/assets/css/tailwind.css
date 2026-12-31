@@ -156,6 +156,25 @@
   opacity: 1;
   animation-play-state: running;
 }
+/* Spaghettification: the footer link's letters stretch down, more the further right they are (--k per letter, 0..1),
+   as you reach the bottom of the page. Hovering or focusing the link relaxes them. */
+.spaghetti-link {
+  --stretch: clamp(0, calc((var(--fall, 0) - 0.92) * 12), 1);
+}
+.spaghetti-link:hover,
+.spaghetti-link:focus-visible {
+  --stretch: 0;
+}
+.spaghetti-letter {
+  display: inline-block;
+  transform-origin: 50% 0;
+  transform: scaleY(calc(1 + var(--stretch, 0) * var(--k, 0) * 0.9));
+  filter: blur(calc(var(--stretch, 0) * var(--k, 0) * 1.5px));
+  transition:
+    transform 0.5s,
+    filter 0.5s;
+}
+
 /* The orange streak on a section label's hairline (SectionLabel.vue): runs left to right, then rests. */
 @keyframes waypoint-run {
   0% {
