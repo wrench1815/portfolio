@@ -110,6 +110,28 @@ vec3 starLayer(vec3 d, float sc, float seed, float density) {
   return c * s * tw * (0.35 + 7.0 * mag * mag * mag);
 }
 
+#ifdef SKY_PARALLAX
+// The scrolling star layer of the page backdrop: a flat 2D hash grid on the view plane, so scrolling slides
+// the layer rigidly instead of sweeping the sphere through a 3D lattice (which made stars fade in and out).
+// Stars are never thinner than about a pixel and dim as they shrink, so they do not crawl between pixels.
+vec3 starLayerFlat(vec2 v, float sc, float seed, float density) {
+  vec2 p = v * sc;
+  vec2 id = floor(p);
+  vec2 f = p - id;
+  if (h12(id + seed) > density) return vec3(0.0);
+  vec2 o = vec2(h12(id + seed + 1.7), h12(id + seed + 2.9)) * 0.6 + 0.2;
+  float mag = h12(id + seed + 8.1);
+  float tmp = h12(id + seed + 5.5);
+  float sz = (0.10 + 0.12 * mag) * 0.55; // its cells are big (40), so shrink to match the 75-cell layer's star size
+  float rad = max(sz, 0.75 * fwidth(p.x));
+  float s = smoothstep(rad, 0.0, length(f - o)) * (sz * sz) / (rad * rad);
+  float tw = 0.78 + 0.22 * sin(uTime * (1.5 + 3.0 * tmp) + tmp * 40.0);
+  vec3 c = mix(LIGHT, vec3(1.0), tmp);
+  c = mix(c, ACCENT, step(0.93, tmp) * 0.8);
+  return c * s * tw * (0.35 + 7.0 * mag * mag * mag);
+}
+#endif
+
 vec3 sky(vec3 d) {
   int o = uOct;
   vec3 q = d * 1.8;
@@ -126,8 +148,13 @@ vec3 sky(vec3 d) {
     + TERT * smoothstep(MAG_LO, MAG_HI, w.y) * n * MAG_GAIN
     + ACCENT * smoothstep(ORG_LO, ORG_HI, w.z) * n * ORG_GAIN;
   neb *= (0.22 + band * 1.7) * (1.0 - 0.85 * dust) * 0.2 * NEB_GAIN;
-  vec3 st = starLayer(d - PAR(0.30), 40.0, 0.0, 0.14) + starLayer(d - PAR(0.12), 75.0, 11.0, 0.18);
-  if (uOct > 2) st += starLayer(d - PAR(0.04), 130.0, 23.0, 0.22);
+#ifdef SKY_PARALLAX
+  vec3 st = starLayerFlat(d.xy / max(-d.z, 0.2) - PAR(0.30).xy, 40.0, 0.0, 0.14); // camera looks toward -z
+#else
+  vec3 st = starLayer(d, 40.0, 0.0, 0.14);
+#endif
+  st += starLayer(d, 75.0, 11.0, 0.18);
+  if (uOct > 2) st += starLayer(d, 130.0, 23.0, 0.22);
   st *= (1.0 - 0.9 * dust) * (1.0 + 1.5 * band);
   return BG + (neb + st) * SKY_INTRO;
 }
