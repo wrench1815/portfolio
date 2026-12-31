@@ -4,6 +4,10 @@
 const props = defineProps<{ section: string }>()
 const active = useState<string>('active-section', () => '')
 const isActive = computed(() => active.value === props.section)
+// Every label's streak would otherwise run the same loop in the same phase. A start offset and a duration taken
+// from the section id (stable, so server and client agree) keep the five out of step.
+const seed = [...props.section].reduce((a, c) => a + c.charCodeAt(0), 0)
+const streakStyle = { animationDuration: `${5.5 + (seed % 5) * 0.6}s`, animationDelay: `-${(seed * 0.73) % 5}s` }
 </script>
 
 <!-- Section label as a waypoint: a glowing node, the numbered label, and a hairline that fades to the right with
@@ -31,7 +35,10 @@ const isActive = computed(() => active.value === props.section)
       class="relative h-0.5 flex-1 overflow-hidden bg-[linear-gradient(90deg,color-mix(in_srgb,var(--sp-main)_70%,transparent),transparent)] [mask-image:linear-gradient(90deg,#000_60%,transparent)]"
       aria-hidden="true"
     >
-      <span class="absolute top-0 h-0.5 w-20 bg-[linear-gradient(90deg,transparent,var(--sp-accent))] [animation:waypoint-run_6s_linear_infinite]" />
+      <span
+        class="absolute top-0 h-0.5 w-20 bg-[linear-gradient(90deg,transparent,var(--sp-accent))] [animation:waypoint-run_6s_linear_infinite]"
+        :style="streakStyle"
+      />
     </span>
   </div>
 </template>
