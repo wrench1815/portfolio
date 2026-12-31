@@ -1,6 +1,6 @@
 # Design system plan: portfolio rebuild
 
-Status: shell and hero are built on `chore/clean-ui`. Tokens, fonts, nav, layout, footer, the black hole hero and the home page sections exist (see section 10 for what is done). The light/dark mode switch is built (section 3). Scroll fall-in and the home section reveals are built (see `landing-page.md` section 7 and `home-page.md` section 5). Still to build: page transitions (deferred until there is a second page), the `/about`, `/experience` and `/project` pages, the Open Graph image, and the final quality pass.
+Status: shell and hero are built (merged); the home sections below the hero were reworked on `feat/home-design` (PR 35, see `home-page.md`). Tokens, fonts, nav, layout, footer, the black hole hero and the home page sections exist (see section 10 for what is done). The light/dark mode switch is built (section 3). Scroll fall-in and the home section reveals are built (see `landing-page.md` section 7 and `home-page.md` section 5). Still to build: page transitions (deferred until there is a second page), the `/about`, `/experience` and `/project` pages, the Open Graph image, and the final quality pass.
 Landing page (hero and sky) has its own spec: `landing-page.md`.
 Colour values and their logic: see `palette.md`.
 
@@ -116,8 +116,8 @@ Still to write: `TimelineItem` if `/experience` is built. The planned `SectionPa
 3. Done: black hole and sky per `landing-page.md`, with the settings popover, poster fallback, tilt and the scroll fall-in.
 4. Done: all six home sections with the decided copy, the Find me orbit and the scroll reveals (`app/composables/useReveals.ts`). The page backdrop below the hero follows the Space quality setting (tiers, Auto, Still as tiled images, Off); see `backdrop-quality-plan.md`.
 5. Not started: `/about`, `/experience`, `/project`.
-6. Partly done: performance tiers, fallbacks and the home title and description are in. `pnpm build` passes, the mobile views (375 px) were checked in Off, Still and Auto, and `audit-ai-design-slop` was run on the full page (its one real finding: the Writing section is empty, "Nothing yet.", so hide it and its nav link until the first post; the Still sky tile repeat it flagged is fixed). Still to do: Open Graph image, size checks.
-7. Clean-up: remove unused Inspira components and unused dependencies (`@inspira-ui/plugins` if no Inspira component is used).
+6. Partly done: performance tiers, fallbacks and the home title and description are in. `pnpm build` passed and the mobile views (375 px) were checked in Off, Still and Auto before the layout rework; both need repeating, and `audit-ai-design-slop` was re-run on the reworked page (findings in `home-page.md`, section 6b). The earlier finding that Writing was empty is superseded: the owner chose placeholder rows. Still to do: Open Graph image, size checks.
+7. Clean-up: remove unused Inspira components and unused dependencies (`@inspira-ui/plugins` if no Inspira component is used). Survey (grep over `app/` and `nuxt.config.ts` only, not a dependency-graph check): `zod` and `motion-v` have no references and look removable (check `pnpm why` first); `better-sqlite3` and `@takumi-rs/core` have none either but are probably needed by `@nuxt/content` and the Open Graph renderer, so keep them. `@nuxt/content` is still enabled and indexes the inert `content/` backup on every dev start (not timed); removing it is a decision tied to the blog, so leave it until that is settled.
 
 Deferred: blog pages, project images, extra effects.
 

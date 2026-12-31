@@ -11,7 +11,7 @@ Implementation: `<main>` in `app/pages/index.vue` and the footer in `app/layouts
 ## Layout (type-led, no panels)
 
 - Headings are large (`text-4xl` up to `md:text-6xl`). About, Now and Writing are two columns on `md` and up (heading left, body right, `2fr/3fr`); Built and Find me stay full width.
-- A hairline above each section (`.sect-rule`, teal fading right).
+- A hairline above each section (since replaced by the waypoint labels, see `home-page.md`).
 - `.halo` (in `tailwind.css`): a soft text-shadow in the page background colour keeps text legible over bright stars. Under `.space` that is a dark halo.
 
 ## Also fixed

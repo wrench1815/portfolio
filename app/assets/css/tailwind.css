@@ -84,18 +84,106 @@
     0 0 28px var(--sp-bg),
     0 0 44px var(--sp-bg);
 }
-/* Hairline above a section's content, fading to the right. */
-.sect-rule {
-  position: relative;
+/* Beam border (Built rows): a light streak circles a rounded outline on hover. Pure CSS, no fill change.
+   The ring is a conic gradient masked down to its border; --beam-a is the animated start angle. */
+@property --beam-a {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
 }
-.sect-rule::before {
+/* --wash is the fill strength: a registered property, so the gradient fades in instead of snapping. */
+@property --wash {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+@keyframes beam-spin {
+  to {
+    --beam-a: 360deg;
+  }
+}
+.beam-row {
+  position: relative;
+  border-radius: 0.75rem;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--sp-main) var(--wash), transparent),
+    color-mix(in srgb, var(--sp-tertiary) calc(var(--wash) * 0.7), transparent)
+  );
+  transition:
+    border-color 0.3s,
+    --wash 0.3s;
+}
+.beam-row::before,
+.beam-row::after {
   content: '';
   position: absolute;
-  inset: -3.5rem 0 auto;
-  height: 1px;
-  background: linear-gradient(90deg, var(--sp-main), transparent 70%);
-  opacity: 0.55;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--beam-a),
+    transparent 0 40%,
+    var(--sp-main) 72%,
+    var(--sp-accent) 96%,
+    transparent
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  opacity: 0;
+  transition: opacity 0.3s;
+  animation: beam-spin 2.4s linear infinite paused;
   pointer-events: none;
+}
+/* Soft glow: the same ring, blurred. */
+.beam-row::after {
+  filter: blur(7px);
+}
+.beam-row:hover,
+.beam-row.is-active {
+  --wash: 9%;
+  border-bottom-color: transparent;
+}
+.beam-row:hover::before,
+.beam-row:hover::after,
+.beam-row.is-active::before,
+.beam-row.is-active::after {
+  opacity: 1;
+  animation-play-state: running;
+}
+/* Spaghettification: the footer link's letters stretch down, more the further right they are (--k per letter, 0..1),
+   as you reach the bottom of the page. Hovering or focusing the link relaxes them. */
+.spaghetti-link {
+  --stretch: clamp(0, calc((var(--fall, 0) - 0.92) * 12), 1);
+}
+.spaghetti-link:hover,
+.spaghetti-link:focus-visible {
+  --stretch: 0;
+}
+.spaghetti-letter {
+  display: inline-block;
+  transform-origin: 50% 0;
+  transform: scaleY(calc(1 + var(--stretch, 0) * var(--k, 0) * 0.9));
+  filter: blur(calc(var(--stretch, 0) * var(--k, 0) * 1.5px));
+  transition:
+    transform 0.5s,
+    filter 0.5s;
+}
+
+/* The orange streak on a section label's hairline (SectionLabel.vue): runs left to right, then rests. */
+@keyframes waypoint-run {
+  0% {
+    left: -4rem;
+  }
+  65%,
+  100% {
+    left: 100%;
+  }
 }
 
 /* CLASSIC theme wipe (toggle-theme-classic.ts, not wired). The script redraws a squiggly outline every
